@@ -55,10 +55,17 @@ export const editMessage = async (messageId, text) => {
 
 export const deleteMessage = async (messageId, scope) => {
   try {
-    const response = await axiosInstance.delete(`/api/v1/message/${messageId}`, { data: { scope } });
+    const response = await axiosInstance.delete(`/api/v1/message/${messageId}`, {
+      params: { scope },
+    });
     return response.data;
   } catch (error) {
-    return error.response?.data;
+    return getApiErrorResponse(
+      error,
+      error.response
+        ? `Delete request failed (HTTP ${error.response.status}).`
+        : "Could not reach the Aetherion API. Check the server URL and connection.",
+    );
   }
 };
 
