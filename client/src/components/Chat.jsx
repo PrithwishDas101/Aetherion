@@ -107,6 +107,7 @@ const Chat = ({ socket }) => {
     useSelector((state) => state.userReducer);
 
   const [message, setMessage] = useState("");
+  const [activeMessageActionsId, setActiveMessageActionsId] = useState(null);
   const [allMessages, setAllMessages] = useState([]);
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -185,6 +186,10 @@ const Chat = ({ socket }) => {
 
   // Prevent duplicate read requests while scrolling.
   const isClearingUnreadRef = useRef(false);
+
+  useEffect(() => {
+    setActiveMessageActionsId(null);
+  }, [selectedChat?._id]);
 
   const isTyping =
     !!selectedChat?._id &&
@@ -2661,6 +2666,8 @@ const Chat = ({ socket }) => {
                 <MessageBubble
                   message={currentMessage}
                   isMyMessage={isMyMessage}
+                  activeMessageActionsId={activeMessageActionsId}
+                  setActiveMessageActionsId={setActiveMessageActionsId}
                   onReply={startReply}
                   onReplyClick={scrollToMessage}
                   onEdit={handleEditMessage}
