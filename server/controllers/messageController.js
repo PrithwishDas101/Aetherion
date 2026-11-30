@@ -501,7 +501,9 @@ export const editMessage = async (req, res) => {
 export const deleteMessage = async (req, res) => {
   try {
     const { messageId } = req.params;
-    const { scope } = req.body;
+    // DELETE request bodies are inconsistently forwarded by some proxies;
+    // accept the scope as a query parameter, with body fallback for older clients.
+    const scope = req.query?.scope || req.body?.scope;
     if (!mongoose.Types.ObjectId.isValid(messageId)) return res.status(400).json({ success: false, message: "Invalid message ID." });
     if (!["me", "everyone"].includes(scope)) return res.status(400).json({ success: false, message: "Invalid deletion scope." });
     const message = await Message.findById(messageId);
