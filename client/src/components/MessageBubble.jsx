@@ -34,8 +34,13 @@ const MessageBubble = ({
   onEdit,
   onDelete,
   onReact,
+  activeMessageActionsId,
+  setActiveMessageActionsId,
 }) => {
-  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsOpen = String(activeMessageActionsId) === String(message._id);
+  const setActionsOpen = (isOpen) => {
+    setActiveMessageActionsId(isOpen ? String(message._id) : null);
+  };
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(message.text || "");
   const longPressTimer = useRef(null);
