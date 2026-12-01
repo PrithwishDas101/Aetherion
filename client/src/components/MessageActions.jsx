@@ -113,6 +113,7 @@ const MessageActions = ({
   return (
     <div className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => {
           if (open) close();
