@@ -136,7 +136,7 @@ const MessageActions = ({
             type="button"
             aria-label="Close message actions"
             onClick={close}
-            className="fixed inset-0 z-[1000] cursor-default bg-black/25 backdrop-blur-[2px] md:bg-transparent md:backdrop-blur-none"
+            className="fixed inset-0 z-[1000] cursor-default bg-black/25 backdrop-blur-[2px] md:pointer-events-none md:bg-transparent md:backdrop-blur-none"
           />
 
           <div
