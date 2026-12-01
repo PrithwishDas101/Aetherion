@@ -290,8 +290,6 @@ const MessageActions = ({
               </div>
             )}
           </div>
-        </>
-      )}
         </>,
         document.body,
       )}
