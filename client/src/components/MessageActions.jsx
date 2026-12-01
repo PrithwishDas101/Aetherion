@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FiAlertTriangle,
   FiCopy,
@@ -24,6 +25,50 @@ const MessageActions = ({
   onOpenChange,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [desktopPosition, setDesktopPosition] = useState(null);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setDesktopPosition(null);
+      return undefined;
+    }
+
+    const updatePosition = () => {
+      if (window.innerWidth < 768) {
+        setDesktopPosition(null);
+        return;
+      }
+
+      const trigger = triggerRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
+
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const edge = 12;
+      const gap = 8;
+      const left = Math.min(
+        Math.max(edge, triggerRect.right - menuRect.width),
+        window.innerWidth - menuRect.width - edge,
+      );
+      const below = triggerRect.bottom + gap;
+      const top = below + menuRect.height <= window.innerHeight - edge
+        ? below
+        : Math.max(edge, triggerRect.top - menuRect.height - gap);
+
+      setDesktopPosition({ top, left });
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, confirmDelete]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -84,20 +129,22 @@ const MessageActions = ({
         <FiMoreVertical className="text-base" />
       </button>
 
+      {open && createPortal(
+        <>
       {open && (
         <>
           <button
             type="button"
             aria-label="Close message actions"
             onClick={close}
-            className="fixed inset-0 z-40 cursor-default bg-black/25 backdrop-blur-[2px] md:bg-transparent md:backdrop-blur-none"
+            className="fixed inset-0 z-[1000] cursor-default bg-black/25 backdrop-blur-[2px] md:bg-transparent md:backdrop-blur-none"
           />
 
           <div
             role="dialog"
             aria-modal="true"
             aria-label={confirmDelete ? "Delete message" : "Message actions"}
-            className="scrollbar-aetherion-light fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-[26px] border border-[var(--home-border)] bg-[var(--home-surface)] px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_50px_rgba(20,25,20,0.2)] md:absolute md:inset-auto md:right-0 md:top-9 md:w-72 md:rounded-2xl md:px-2.5 md:pb-2.5 md:pt-2.5 md:shadow-[0_16px_44px_rgba(20,25,20,0.16)]"
+            ref={menuRef}\n            style={desktopPosition || undefined}\n            className="scrollbar-aetherion-light fixed inset-x-0 bottom-0 z-[1001] max-h-[85dvh] overflow-y-auto rounded-t-[26px] border border-[var(--home-border)] bg-[var(--home-surface)] px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_50px_rgba(20,25,20,0.2)] md:inset-auto md:bottom-auto md:w-72 md:max-h-[min(85dvh,calc(100dvh-24px))] md:rounded-2xl md:px-2.5 md:pb-2.5 md:pt-2.5 md:shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
           >
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--home-border)] md:hidden" />
 
@@ -244,6 +291,9 @@ const MessageActions = ({
             )}
           </div>
         </>
+      )}
+        </>,
+        document.body,
       )}
     </div>
   );
