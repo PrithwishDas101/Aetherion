@@ -131,8 +131,6 @@ const MessageActions = ({
 
       {open && createPortal(
         <>
-      {open && (
-        <>
           <button
             type="button"
             aria-label="Close message actions"
@@ -144,7 +142,9 @@ const MessageActions = ({
             role="dialog"
             aria-modal="true"
             aria-label={confirmDelete ? "Delete message" : "Message actions"}
-            ref={menuRef}\n            style={desktopPosition || undefined}\n            className="scrollbar-aetherion-light fixed inset-x-0 bottom-0 z-[1001] max-h-[85dvh] overflow-y-auto rounded-t-[26px] border border-[var(--home-border)] bg-[var(--home-surface)] px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_50px_rgba(20,25,20,0.2)] md:inset-auto md:bottom-auto md:w-72 md:max-h-[min(85dvh,calc(100dvh-24px))] md:rounded-2xl md:px-2.5 md:pb-2.5 md:pt-2.5 md:shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
+            ref={menuRef}
+            style={desktopPosition || undefined}
+            className="scrollbar-aetherion-light fixed inset-x-0 bottom-0 z-[1001] max-h-[85dvh] overflow-y-auto rounded-t-[26px] border border-[var(--home-border)] bg-[var(--home-surface)] px-4 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-16px_50px_rgba(20,25,20,0.2)] md:inset-auto md:bottom-auto md:w-72 md:max-h-[min(85dvh,calc(100dvh-24px))] md:rounded-2xl md:px-2.5 md:pb-2.5 md:pt-2.5 md:shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
           >
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--home-border)] md:hidden" />
 
