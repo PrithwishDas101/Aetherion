@@ -320,6 +320,10 @@ const Chat = ({ socket }) => {
       return;
     }
 
+    // Message actions belong to their anchor. Dismiss them as soon as
+    // the conversation moves so they cannot drift over the composer.
+    setActiveMessageActionsId(null);
+
     const distanceFromBottom =
       container.scrollHeight - container.scrollTop - container.clientHeight;
 
