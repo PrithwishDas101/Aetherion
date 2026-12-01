@@ -10,7 +10,7 @@ import {
   FiX,
 } from "react-icons/fi";
 
-const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉"];
 
 const MessageActions = ({
   message,
