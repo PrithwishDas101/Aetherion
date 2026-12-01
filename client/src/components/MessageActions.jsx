@@ -80,8 +80,24 @@ const MessageActions = ({
       }
     };
 
+    const handleOutsidePointerDown = (event) => {
+      if (
+        menuRef.current?.contains(event.target) ||
+        triggerRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+
+      setConfirmDelete(false);
+      onOpenChange(false);
+    };
+
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+    };
   }, [open, onOpenChange]);
 
   const close = () => {
@@ -132,13 +148,6 @@ const MessageActions = ({
 
       {open && createPortal(
         <>
-          <button
-            type="button"
-            aria-label="Close message actions"
-            onClick={close}
-            className="fixed inset-0 z-[1000] cursor-default bg-black/25 backdrop-blur-[2px] md:pointer-events-none md:bg-transparent md:backdrop-blur-none"
-          />
-
           <div
             role="dialog"
             aria-modal="true"
