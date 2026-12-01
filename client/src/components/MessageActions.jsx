@@ -292,7 +292,7 @@ const MessageActions = ({
             )}
           </div>
         </>,
-        document.body,
+        triggerRef.current?.closest(".aetherion-home") || document.body,
       )}
     </div>
   );
