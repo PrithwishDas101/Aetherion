@@ -129,6 +129,7 @@ const MessageActions = ({
         <div
           className={
             "flex items-center gap-0.5 rounded-full border border-[var(--home-border)] bg-[var(--home-surface)] p-1 shadow-lg transition-opacity duration-150 " +
+            (isMyMessage ? "flex-row" : "flex-row-reverse") + " " +
             toolbarVisibility
           }
         >
@@ -168,7 +169,8 @@ const MessageActions = ({
             role="menu"
             aria-label="Message actions"
             className={
-              "scrollbar-aetherion-light absolute right-0 z-[80] w-72 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-2xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2.5 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
+              "scrollbar-aetherion-light absolute z-[80] w-72 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-2xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2.5 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
+              (isMyMessage ? "right-0" : "left-0") + " " +
               (placement === "above" ? "bottom-full mb-2" : "top-full mt-2")
             }
           >
