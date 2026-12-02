@@ -556,7 +556,7 @@ const MessageBubble = ({
               ))}
           </div>
           {!message.deletedForEveryone && (
-            <div className="absolute right-1 top-1 z-30">
+            <div className={`absolute top-1 z-30 ${isMyMessage ? "right-1" : "left-1"}`}>
               <MessageActions
                 message={message}
                 isMyMessage={isMyMessage}
