@@ -116,9 +116,9 @@ const MessageActions = ({
   };
 
   const menuItemClass =
-    "group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-sm font-medium text-[var(--home-text)] transition duration-150 hover:bg-[var(--home-hover)] active:scale-[0.99]";
+    "group flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-[var(--home-text)] transition duration-150 hover:bg-[var(--home-hover)] active:scale-[0.99]";
   const iconClass =
-    "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
+    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
   const toolbarVisibility = open
     ? "pointer-events-auto opacity-100"
     : "pointer-events-none opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100";
@@ -169,7 +169,7 @@ const MessageActions = ({
             role="menu"
             aria-label="Message actions"
             className={
-              "scrollbar-aetherion-light absolute z-[120] w-56 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-2xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2.5 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
+              "scrollbar-aetherion-light absolute z-[120] w-48 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
               (isMyMessage ? "right-0" : "left-0") + " " +
               (placement === "above" ? "bottom-full mb-2" : "top-full mt-2")
             }
@@ -179,9 +179,9 @@ const MessageActions = ({
                 type="button"
                 role="menuitem"
                 onClick={requestDelete}
-                className="group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-sm font-semibold text-red-600 transition duration-150 hover:bg-red-500/[0.07] active:scale-[0.99]"
+                className="group flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-semibold text-red-600 transition duration-150 hover:bg-red-500/[0.07] active:scale-[0.99]"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-600">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-600">
                   <FiTrash2 />
                 </span>
                 <span>Delete message</span>
