@@ -180,7 +180,7 @@ const MessageBubble = ({
         } ${isHighlighted
           ? "message-row-highlight"
           : ""
-        }`}
+        } ${actionsOpen ? "z-[100]" : "z-0"}`}
     >
       {/* REPLY BUTTON — RECEIVED MESSAGE */}
       {!isMyMessage && (
