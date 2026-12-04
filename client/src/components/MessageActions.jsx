@@ -309,7 +309,7 @@ const MessageActions = ({
                         Delete for everyone
                       </span>
                       <span className="mt-0.5 block text-xs text-[var(--home-muted)]">
-                        Remove it from the conversation
+                        {isMyMessage ? "Remove it from the conversation" : "Only the sender can do this"}
                       </span>
                     </span>
                   </button>
