@@ -520,14 +520,21 @@ export const deleteMessage = async (req, res) => {
     if (!message) return res.status(404).json({ success: false, message: "Message not found." });
     const chat = await Chat.findOne({ _id: message.chatId, members: req.user.userId });
     if (!chat) return res.status(404).json({ success: false, message: "Message not found." });
+    if (
+      scope === "everyone" &&
+      String(message.sender) !== String(req.user.userId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only delete your own messages for everyone.",
+      });
+    }
+
     if (message.deletedForEveryone && scope === "everyone") {
       return res.status(200).json({ success: true, data: message });
     }
 
     if (scope === "everyone") {
-      if (String(message.sender) !== String(req.user.userId)) {
-        return res.status(403).json({ success: false, message: "You can only delete your own messages for everyone." });
-      }
       message.deletedForEveryone = true;
       message.deletedAt = new Date();
       message.text = "";
