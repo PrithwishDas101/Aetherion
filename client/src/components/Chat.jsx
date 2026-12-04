@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { FiArrowLeft, FiSmile } from "react-icons/fi";
+import { FiArrowLeft, FiCopy, FiSmile, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { MdKeyboard } from "react-icons/md";
 import { FaPaperPlane } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -109,6 +109,9 @@ const Chat = ({ socket }) => {
 
   const [message, setMessage] = useState("");
   const [activeMessageActionsId, setActiveMessageActionsId] = useState(null);
+  const [isMessageSelectionMode, setIsMessageSelectionMode] = useState(false);
+  const [selectedMessageIds, setSelectedMessageIds] = useState([]);
+  const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
   const [allMessages, setAllMessages] = useState([]);
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -190,7 +193,21 @@ const Chat = ({ socket }) => {
 
   useEffect(() => {
     setActiveMessageActionsId(null);
+    setIsMessageSelectionMode(false);
+    setSelectedMessageIds([]);
   }, [selectedChat?._id]);
+
+  useEffect(() => {
+    if (!isMessageSelectionMode) return undefined;
+    const handleSelectionKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsMessageSelectionMode(false);
+        setSelectedMessageIds([]);
+      }
+    };
+    window.addEventListener("keydown", handleSelectionKeyDown);
+    return () => window.removeEventListener("keydown", handleSelectionKeyDown);
+  }, [isMessageSelectionMode]);
 
   const isTyping =
     !!selectedChat?._id &&
@@ -1127,6 +1144,111 @@ const Chat = ({ socket }) => {
     }
   };
 
+
+  // DESKTOP MULTI-MESSAGE SELECTION
+  const startMessageSelection = (selectedMessage) => {
+    if (!selectedMessage?._id) return;
+    setActiveMessageActionsId(null);
+    setIsMessageSelectionMode(true);
+    setSelectedMessageIds([String(selectedMessage._id)]);
+  };
+
+  const toggleMessageSelection = (selectedMessage) => {
+    const messageId = String(selectedMessage?._id || "");
+    if (!messageId) return;
+    setSelectedMessageIds((previous) => {
+      if (previous.includes(messageId)) {
+        const next = previous.filter((id) => id !== messageId);
+        if (!next.length) setIsMessageSelectionMode(false);
+        return next;
+      }
+      if (previous.length >= 20) {
+        toast.error("You can select up to 20 messages at a time.");
+        return previous;
+      }
+      return [...previous, messageId];
+    });
+  };
+
+  const cancelMessageSelection = () => {
+    setIsMessageSelectionMode(false);
+    setSelectedMessageIds([]);
+  };
+
+  const selectedMessages = allMessages.filter((item) => selectedMessageIds.includes(String(item._id)));
+  const canDeleteSelectedForEveryone = selectedMessages.length > 0 && selectedMessages.every((item) => {
+    const senderId = typeof item.sender === "object" ? item.sender?._id : item.sender;
+    return String(senderId) === String(user?._id) && !item.deletedForEveryone;
+  });
+  const allSelectedAreStarred = selectedMessages.length > 0 && selectedMessages.every((item) => item.starred);
+
+  const handleBulkDelete = async (scope) => {
+    if (!selectedMessages.length || isBulkActionRunning) return;
+    if (scope === "everyone" && !canDeleteSelectedForEveryone) {
+      toast.error("You can only delete your own messages for everyone.");
+      return;
+    }
+    setIsBulkActionRunning(true);
+    const succeeded = [];
+    const failed = [];
+    try {
+      for (const selectedMessage of selectedMessages) {
+        const response = await removeMessage(selectedMessage._id, scope);
+        if (!response?.success || !response.data) { failed.push(selectedMessage); continue; }
+        succeeded.push({ message: selectedMessage, data: response.data });
+        if (scope === "everyone") sendMessageChanged(socket, { messageId: selectedMessage._id, chatId: selectedChat?._id, action: "delete-everyone" });
+      }
+      const succeededIds = new Set(succeeded.map(({ message }) => String(message._id)));
+      if (scope === "me") {
+        setAllMessages((previous) => previous.filter((item) => !succeededIds.has(String(item._id))));
+      } else {
+        const updatedById = new Map(succeeded.map(({ message, data }) => [String(message._id), data]));
+        setAllMessages((previous) => previous.map((item) => updatedById.get(String(item._id)) || item));
+      }
+      if (succeeded.length) updateLastMessagePreview(succeeded[succeeded.length - 1].data);
+      if (failed.length) toast.error(`${succeeded.length} deleted, ${failed.length} could not be deleted.`);
+      else toast.success(scope === "me" ? `${succeeded.length} messages deleted for you.` : `${succeeded.length} messages deleted for everyone.`);
+      cancelMessageSelection();
+    } catch (error) {
+      logSafeClientError("Bulk message deletion", error);
+      toast.error("Some messages could not be deleted. Please try again.");
+    } finally { setIsBulkActionRunning(false); }
+  };
+
+  const handleBulkStar = async () => {
+    if (!selectedMessages.length || isBulkActionRunning) return;
+    const shouldStar = !allSelectedAreStarred;
+    setIsBulkActionRunning(true);
+    let updatedCount = 0;
+    let failedCount = 0;
+    try {
+      for (const selectedMessage of selectedMessages) {
+        if (!!selectedMessage.starred === shouldStar) { updatedCount += 1; continue; }
+        const response = await toggleMessageStar(selectedMessage._id);
+        if (!response?.success || !response.data) { failedCount += 1; continue; }
+        updatedCount += 1;
+        setAllMessages((previous) => previous.map((item) => String(item._id) === String(selectedMessage._id) ? response.data : item));
+        updateLastMessagePreview(response.data);
+        sendMessageChanged(socket, { messageId: selectedMessage._id, chatId: selectedChat?._id, action: "star" });
+      }
+      if (failedCount) toast.error(`${failedCount} messages could not be updated.`);
+      else toast.success(shouldStar ? `${updatedCount} messages starred.` : `${updatedCount} messages unstarred.`);
+      cancelMessageSelection();
+    } catch (error) {
+      logSafeClientError("Bulk message starring", error);
+      toast.error("Some stars could not be updated. Please try again.");
+    } finally { setIsBulkActionRunning(false); }
+  };
+
+  const handleBulkCopy = async () => {
+    const textToCopy = selectedMessages.map((item) => item.text?.trim()).filter(Boolean).join("\n");
+    if (!textToCopy) { toast.error("There is no message text to copy."); return; }
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      toast.success("Selected message text copied.");
+      cancelMessageSelection();
+    } catch { toast.error("Clipboard access is unavailable."); }
+  };
 
   // MESSAGE INTERACTIONS
   const handleEditMessage = async (selectedMessage, nextText) => {
@@ -2694,6 +2816,10 @@ const Chat = ({ socket }) => {
                   isMyMessage={isMyMessage}
                   activeMessageActionsId={activeMessageActionsId}
                   setActiveMessageActionsId={setActiveMessageActionsId}
+                  onSelectMessages={startMessageSelection}
+                  selectionMode={isMessageSelectionMode}
+                  isSelected={selectedMessageIds.includes(String(currentMessage._id))}
+                  onToggleSelection={toggleMessageSelection}
                   onReply={startReply}
                   onReplyClick={scrollToMessage}
                   onEdit={handleEditMessage}
@@ -2786,6 +2912,22 @@ const Chat = ({ socket }) => {
           )}
         </div>
       </div>
+
+      {isMessageSelectionMode && (
+        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] px-3 py-2.5 shadow-sm">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="text-sm font-semibold tabular-nums text-[var(--home-text)]">{selectedMessageIds.length}/20 selected</span>
+            <span className="hidden text-xs text-[var(--home-muted)] sm:inline">Choose messages using the circles beside them</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <button type="button" onClick={handleBulkCopy} disabled={isBulkActionRunning || !selectedMessages.some((item) => item.text?.trim())} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40" title="Copy selected text"><FiCopy /> <span className="hidden sm:inline">Copy</span></button>
+            <button type="button" onClick={handleBulkStar} disabled={isBulkActionRunning} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40" title={allSelectedAreStarred ? "Unstar selected" : "Star selected"}><FiStar /> <span className="hidden sm:inline">{allSelectedAreStarred ? "Unstar" : "Star"}</span></button>
+            <button type="button" onClick={() => handleBulkDelete("me")} disabled={isBulkActionRunning} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/[0.07] disabled:opacity-40" title="Delete selected for me"><FiTrash2 /> <span className="hidden sm:inline">Delete for me</span></button>
+            <button type="button" onClick={() => handleBulkDelete("everyone")} disabled={isBulkActionRunning || !canDeleteSelectedForEveryone} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/[0.07] disabled:cursor-not-allowed disabled:opacity-35" title={!canDeleteSelectedForEveryone ? "Select only your own messages to delete for everyone" : "Delete selected for everyone"}><FiTrash2 /> <span className="hidden sm:inline">Everyone</span></button>
+            <button type="button" onClick={cancelMessageSelection} disabled={isBulkActionRunning} className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--home-muted)] transition hover:bg-[var(--home-hover)] hover:text-[var(--home-text)] disabled:opacity-40" aria-label="Cancel selection" title="Cancel selection"><FiX /></button>
+          </div>
+        </div>
+      )}
 
       {/* MESSAGE INPUT */}
       <div className="relative z-30 mt-4 shrink-0 sm:mt-5">
