@@ -2388,6 +2388,7 @@ const Chat = ({ socket }) => {
         setAllMessages((previous) => previous.map((item) =>
           String(item._id) === String(data.message._id) ? data.message : item
         ));
+        updateLastMessagePreview(data.message);
       }
     };
     return registerSocketListeners(socket, { onMessageChanged: handleMessageChanged });
