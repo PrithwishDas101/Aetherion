@@ -1156,18 +1156,17 @@ const Chat = ({ socket }) => {
   const toggleMessageSelection = (selectedMessage) => {
     const messageId = String(selectedMessage?._id || "");
     if (!messageId) return;
-    setSelectedMessageIds((previous) => {
-      if (previous.includes(messageId)) {
-        const next = previous.filter((id) => id !== messageId);
-        if (!next.length) setIsMessageSelectionMode(false);
-        return next;
-      }
-      if (previous.length >= 20) {
-        toast.error("You can select up to 20 messages at a time.");
-        return previous;
-      }
-      return [...previous, messageId];
-    });
+    if (selectedMessageIds.includes(messageId)) {
+      const next = selectedMessageIds.filter((id) => id !== messageId);
+      setSelectedMessageIds(next);
+      if (!next.length) setIsMessageSelectionMode(false);
+      return;
+    }
+    if (selectedMessageIds.length >= 20) {
+      toast.error("You can select up to 20 messages at a time.");
+      return;
+    }
+    setSelectedMessageIds((previous) => [...previous, messageId]);
   };
 
   const cancelMessageSelection = () => {
