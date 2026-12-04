@@ -15,7 +15,7 @@ const ReplyMessage = ({
   ) {
     return (
       <button type="button" onClick={onClick} className="mb-2 block w-full rounded-xl border border-[var(--home-border)] border-l-[3px] border-l-[#879b82] bg-[var(--home-raised)] px-3 py-2.5 text-left text-xs italic text-[var(--home-muted)] opacity-80 shadow-sm transition hover:bg-[var(--home-hover)]">
-        This message was deleted
+        {replyTo.deletedForEveryone ? "Message deleted for everyone" : "Message deleted for you"}
       </button>
     );
   }
