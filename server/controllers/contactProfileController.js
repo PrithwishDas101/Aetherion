@@ -219,6 +219,81 @@ export const getContactProfile = async (req, res) => {
   }
 };
 
+// GET SHARED STARRED MESSAGES FOR A ONE-TO-ONE CHAT
+export const getContactProfileStarredMessages = async (req, res) => {
+  try {
+    const viewerId = String(req.user.userId);
+    const { userId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ success: false, message: "Invalid user ID." });
+    }
+
+    if (viewerId === String(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Open a contact profile to view shared starred messages.",
+      });
+    }
+
+    const viewerObjectId = new mongoose.Types.ObjectId(viewerId);
+    const targetUserId = new mongoose.Types.ObjectId(userId);
+    const chat = await Chat.findOne({
+      members: { $all: [viewerObjectId, targetUserId] },
+      $expr: { $eq: [{ $size: "$members" }, 2] },
+    })
+      .select("_id")
+      .lean();
+
+    if (!chat?._id) {
+      return res.status(200).json({
+        success: true,
+        data: { starred: [], total: 0 },
+      });
+    }
+
+    const starredFilter = {
+      chatId: chat._id,
+      starred: true,
+      deletedForEveryone: { $ne: true },
+      deletedFor: { $ne: viewerObjectId },
+    };
+
+    const [starred, total] = await Promise.all([
+      Message.find(starredFilter)
+        .select("_id chatId sender type text mediaUrl document poll location contact replyTo createdAt starred starredAt")
+        .populate({
+          path: "sender",
+          select: "_id firstName lastName profilePic avatarDecoration",
+        })
+        .populate({
+          path: "replyTo",
+          select: "_id text sender type mediaUrl document poll location contact deletedForEveryone deletedFor",
+          populate: {
+            path: "sender",
+            select: "_id firstName lastName",
+          },
+        })
+        .sort({ createdAt: 1, _id: 1 })
+        .limit(MAX_CONTACT_PROFILE_MEDIA)
+        .lean(),
+      Message.countDocuments(starredFilter),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Starred messages fetched successfully.",
+      data: { starred, total },
+    });
+  } catch (error) {
+    logSafeError("Get contact profile starred messages", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch starred messages.",
+    });
+  }
+};
+
 // GET ALL CONTACT MEDIA / DOCUMENTS
 export const getContactProfileMedia = async (req, res) => {
   try {
