@@ -6,6 +6,7 @@ import {
   FiCornerUpLeft,
   FiEdit2,
   FiMoreVertical,
+  FiStar,
   FiTrash2,
   FiX,
 } from "react-icons/fi";
@@ -21,6 +22,7 @@ const MessageActions = ({
   onEdit,
   onDelete,
   onReact,
+  onStar,
   open,
   onOpenChange,
 }) => {
@@ -116,9 +118,9 @@ const MessageActions = ({
   };
 
   const menuItemClass =
-    "group flex w-full items-center gap-1 rounded-lg px-1 py-1.5 text-left text-[10px] font-medium text-[var(--home-text)] transition duration-150 hover:bg-[var(--home-hover)] active:scale-[0.99]";
+    "group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-2.5 text-left text-[10px] font-medium text-[var(--home-text)] transition duration-150 hover:bg-[var(--home-hover)] active:scale-[0.99]";
   const iconClass =
-    "flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
+    "flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
   const toolbarVisibility = open
     ? "pointer-events-auto opacity-100"
     : "pointer-events-none opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100";
@@ -169,19 +171,29 @@ const MessageActions = ({
             role="menu"
             aria-label="Message actions"
             className={
-              "scrollbar-aetherion-light absolute z-[120] w-36 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-1.5 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
+              "scrollbar-aetherion-light absolute z-[120] w-36 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
               (isMyMessage ? "right-0" : "left-0") + " " +
               (placement === "above" ? "bottom-full mb-2" : "top-full mt-2")
             }
           >
-            <div className="space-y-0.5">
+            <div className="space-y-1">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => choose(onStar)}
+                className={menuItemClass}
+              >
+                <span className={iconClass}><FiStar className={message.starred ? "fill-current text-[#d8f45a]" : ""} /></span>
+                <span>{message.starred ? "Unstar message" : "Star message"}</span>
+              </button>
+
               <button
                 type="button"
                 role="menuitem"
                 onClick={requestDelete}
-                className="group flex w-full items-center gap-1 rounded-lg px-1 py-1.5 text-left text-[10px] font-semibold text-red-600 transition duration-150 hover:bg-red-500/[0.07] active:scale-[0.99]"
+                className="group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-2.5 text-left text-[10px] font-semibold text-red-600 transition duration-150 hover:bg-red-500/[0.07] active:scale-[0.99]"
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-red-500/10 text-red-600">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-red-500/10 text-red-600">
                   <FiTrash2 />
                 </span>
                 <span>Delete message</span>
@@ -282,12 +294,13 @@ const MessageActions = ({
                   </span>
                 </button>
 
-                {isMyMessage && (
-                  <button
-                    type="button"
-                    onClick={() => confirmDeleteFor("everyone")}
-                    className="flex w-full items-center gap-3 rounded-xl border border-red-500/20 px-3 py-3 text-left transition hover:bg-red-500/[0.07] active:scale-[0.99]"
-                  >
+                <button
+                  type="button"
+                  onClick={() => confirmDeleteFor("everyone")}
+                  disabled={!isMyMessage}
+                  title={!isMyMessage ? "Only the sender can delete for everyone" : undefined}
+                  className="flex w-full items-center gap-3 rounded-xl border border-red-500/20 px-3 py-3 text-left transition hover:bg-red-500/[0.07] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                >
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-500/10 text-red-600">
                       <FiTrash2 />
                     </span>
@@ -300,7 +313,6 @@ const MessageActions = ({
                       </span>
                     </span>
                   </button>
-                )}
               </div>
 
               <button
