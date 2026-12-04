@@ -87,7 +87,7 @@ const registerSocketHandlers = (io, eventLimiter = socketEventLimiter) => {
     socket.on("message-changed", async ({ messageId, chatId, action } = {}) => {
       try {
         if (!mongoose.Types.ObjectId.isValid(messageId) || !mongoose.Types.ObjectId.isValid(chatId) ||
-          !["edit", "delete-everyone", "reaction"].includes(action) ||
+          !["edit", "delete-everyone", "reaction", "star"].includes(action) ||
           !eventLimiter.allow(userId, "message-changed")) return;
         const authorizedChat = await getChatForUser(chatId, userId);
         if (!authorizedChat) return;
@@ -98,7 +98,7 @@ const registerSocketHandlers = (io, eventLimiter = socketEventLimiter) => {
           })
           .populate("poll");
         if (!message || (message.deletedForEveryone && action !== "delete-everyone")) return;
-        if (action !== "reaction" && String(message.sender) !== userId) return;
+        if (!["reaction", "star"].includes(action) && String(message.sender) !== userId) return;
         authorizedChat.members.forEach((memberId) => {
           if (String(memberId) !== userId) {
             socket.to(String(memberId)).emit("message-changed", { chatId: String(authorizedChat._id), message });
