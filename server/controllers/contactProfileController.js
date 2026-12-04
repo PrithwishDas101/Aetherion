@@ -177,6 +177,8 @@ export const getContactProfile = async (req, res) => {
         type: {
           $in: MEDIA_TYPES,
         },
+        deletedForEveryone: { $ne: true },
+        deletedFor: { $ne: viewerObjectId },
       })
         .select(MEDIA_PROJECTION)
         .sort({
@@ -194,6 +196,8 @@ export const getContactProfile = async (req, res) => {
         type: {
           $in: MEDIA_TYPES,
         },
+        deletedForEveryone: { $ne: true },
+        deletedFor: { $ne: viewerObjectId },
       });
     }
 
@@ -348,6 +352,8 @@ export const getContactProfileMedia = async (req, res) => {
       type: {
         $in: MEDIA_TYPES,
       },
+      deletedForEveryone: { $ne: true },
+      deletedFor: { $ne: viewerObjectId },
     };
     const [media, total] = await Promise.all([
       Message.find(mediaFilter)
