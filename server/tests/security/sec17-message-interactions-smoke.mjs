@@ -118,6 +118,11 @@ try {
   assert.equal(message.text, "");
   assert.equal(message.starred, false);
   assert.equal(message.starredAt, null);
+
+  const repeatDeleteByRecipient = response();
+  await deleteMessage({ params: { messageId: ids.message }, body: { scope: "everyone" }, user: { userId: ids.recipient } }, repeatDeleteByRecipient);
+  assert.equal(repeatDeleteByRecipient.statusCode, 403);
+
   console.log("message interactions smoke: edit ownership, scoped deletion, shared stars, reactions and validation passed");
 } finally {
   Message.findById = originals.findById;
