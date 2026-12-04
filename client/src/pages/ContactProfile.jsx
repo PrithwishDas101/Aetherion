@@ -1342,9 +1342,14 @@ const ContactProfile = () => {
                                         const replySenderName = String(replySenderId) === String(user?._id)
                                             ? "You"
                                             : [replySender?.firstName, replySender?.lastName].filter(Boolean).join(" ") || fullName;
+                                        const replyDeletedForMe = reply?.deletedFor?.some(
+                                            (id) => String(id) === String(user?._id),
+                                        );
                                         const replyPreview = reply?.deletedForEveryone
                                             ? "Message deleted for everyone"
-                                            : reply?.text?.trim() || (
+                                            : replyDeletedForMe
+                                                ? "Message deleted for you"
+                                                : reply?.text?.trim() || (
                                                 reply?.type === "image" ? "Photo" :
                                                 reply?.type === "video" ? "Video" :
                                                 reply?.type === "gif" ? "GIF" :
