@@ -543,7 +543,7 @@ const MessageBubble = ({
 
             {message.starred && (
               <FiStar
-                className="ml-1 h-3 w-3 fill-current text-[#d8f45a]"
+                className="ml-1 h-3 w-3 fill-current text-[var(--home-text)]"
                 aria-label="Starred"
               />
             )}
