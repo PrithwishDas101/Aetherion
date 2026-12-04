@@ -69,6 +69,20 @@ export const deleteMessage = async (messageId, scope) => {
   }
 };
 
+export const toggleMessageStar = async (messageId) => {
+  try {
+    const response = await axiosInstance.post("/api/v1/message/" + messageId + "/star");
+    return response.data;
+  } catch (error) {
+    return getApiErrorResponse(
+      error,
+      error.response
+        ? `Star request failed (HTTP ${error.response.status}).`
+        : "Could not reach the Aetherion API. Check the server URL and connection.",
+    );
+  }
+};
+
 export const reactToMessage = async (messageId, emoji) => {
   try {
     const response = await axiosInstance.post(`/api/v1/message/${messageId}/reaction`, { emoji });
