@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import toast from "react-hot-toast";
+import { FiStar } from "react-icons/fi";
 import { logSafeClientError } from "../utils/safeLogging.js";
 import {
     IoArrowBack,
@@ -24,6 +25,7 @@ import ContactList from "../components/ContactList.jsx";
 import {
     getContactProfile,
     getContactProfileMedia,
+    getContactProfileStarredMessages,
 } from "../apiCalls/contactProfileApi.js";
 import { removeContact } from "../apiCalls/contactApi.js";
 import { sendContactRequest, } from "../apiCalls/contactRequestApi.js";
@@ -145,7 +147,7 @@ const ContactProfile = () => {
     const dispatch = useDispatch();
     const { userId } = useParams();
 
-    const { presence, contactProfiles } = useSelector(
+    const { user, presence, contactProfiles } = useSelector(
         (state) => state.userReducer,
     );
 
@@ -159,11 +161,17 @@ const ContactProfile = () => {
 
     const [mediaViewerOpen, setMediaViewerOpen] = useState(false);
     const [mediaViewerIndex, setMediaViewerIndex] = useState(0);
+    const [mediaViewerItems, setMediaViewerItems] = useState(null);
 
     const [allMediaOpen, setAllMediaOpen] = useState(false);
     const [allMediaLoading, setAllMediaLoading] = useState(false);
     const [allMedia, setAllMedia] = useState([]);
     const [allMediaTab, setAllMediaTab] = useState("media");
+
+    const [starredOpen, setStarredOpen] = useState(false);
+    const [starredLoading, setStarredLoading] = useState(false);
+    const [starredMessages, setStarredMessages] = useState([]);
+    const [starredTotal, setStarredTotal] = useState(0);
 
     const [showRemoveContactModal, setShowRemoveContactModal] = useState(false);
     const [isRemovingContact, setIsRemovingContact] = useState(false);
@@ -303,6 +311,18 @@ const ContactProfile = () => {
         [media],
     );
 
+    const starredChronological = useMemo(
+        () => [...starredMessages].sort(
+            (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+        ),
+        [starredMessages],
+    );
+
+    const starredVisualMedia = useMemo(
+        () => starredChronological.filter(isVisualMedia),
+        [starredChronological],
+    );
+
     const groupedAllMedia = useMemo(() => {
         const source = allMedia.filter((item) =>
             allMediaTab === "media"
@@ -339,12 +359,14 @@ const ContactProfile = () => {
             return;
         }
 
+        setMediaViewerItems(visualMedia);
         setMediaViewerIndex(index);
         setMediaViewerOpen(true);
     };
 
     const closeMediaViewer = () => {
         setMediaViewerOpen(false);
+        setMediaViewerItems(null);
     };
 
     const openAllMedia = async () => {
@@ -412,11 +434,59 @@ const ContactProfile = () => {
 
         setAllMediaOpen(false);
 
+        setMediaViewerItems(allVisualMedia);
         setMediaViewerIndex(visualIndex);
 
         setMediaViewerOpen(true);
 
         setAllMediaTab("media");
+    };
+
+    const openStarred = async () => {
+        setStarredOpen(true);
+        setStarredLoading(true);
+
+        try {
+            const response = await getContactProfileStarredMessages(userId);
+
+            if (!response?.success) {
+                toast.error(
+                    response?.message || "Unable to load starred messages.",
+                );
+                setStarredMessages([]);
+                setStarredTotal(0);
+                return;
+            }
+
+            setStarredMessages(
+                Array.isArray(response.data?.starred)
+                    ? response.data.starred
+                    : [],
+            );
+            setStarredTotal(Number(response.data?.total) || 0);
+        } catch (error) {
+            logSafeClientError("Load starred messages", error);
+            toast.error("Unable to load starred messages.");
+            setStarredMessages([]);
+            setStarredTotal(0);
+        } finally {
+            setStarredLoading(false);
+        }
+    };
+
+    const openStarredItem = (item) => {
+        if (!isVisualMedia(item)) return;
+
+        const index = starredVisualMedia.findIndex(
+            (mediaItem) => String(mediaItem._id) === String(item._id),
+        );
+
+        if (index < 0) return;
+
+        setStarredOpen(false);
+        setMediaViewerItems(starredVisualMedia);
+        setMediaViewerIndex(index);
+        setMediaViewerOpen(true);
     };
 
     const handleRemoveContact = async () => {
@@ -750,7 +820,7 @@ const ContactProfile = () => {
                             >
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-sm font-semibold text-[#f1eee8]">
-                                        Media and docs
+                                        Media and files
                                     </h2>
 
                                     <div className="flex items-center gap-1 text-xs font-medium text-[#858d84]">
@@ -886,6 +956,25 @@ const ContactProfile = () => {
                                     </div>
                                 )}
                             </div>
+                        </section>
+
+                        {/* STARRED */}
+                        <section className="mt-3">
+                            <button
+                                type="button"
+                                onClick={openStarred}
+                                className="flex w-full items-center justify-between rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3.5 text-left transition hover:border-white/[0.1] hover:bg-white/[0.045] active:scale-[0.995]"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d8f45a]/[0.08] text-[#d8f45a]">
+                                        <FiStar className="text-base" />
+                                    </span>
+                                    <span className="text-sm font-semibold text-[#f1eee8]">
+                                        Starred
+                                    </span>
+                                </span>
+                                <IoChevronForward className="text-sm text-[#858d84]" />
+                            </button>
                         </section>
 
                         {/* PROFILE INFORMATION */}
@@ -1197,11 +1286,151 @@ const ContactProfile = () => {
                 </div>
             )}
 
+            {/* STARRED MESSAGES */}
+            {starredOpen && (
+                <div className="aetherion-contact-profile-all-media-modal fixed inset-0 z-[90] bg-[#0b100c]">
+                    <div className="flex h-full flex-col">
+                        <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.06] px-4 py-4 sm:px-6">
+                            <button
+                                type="button"
+                                onClick={() => setStarredOpen(false)}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#aeb5aa] transition hover:text-white"
+                                aria-label="Back to profile"
+                            >
+                                <IoArrowBack className="text-lg" />
+                            </button>
+
+                            <div className="min-w-0">
+                                <h2 className="text-base font-semibold text-[#f1eee8]">
+                                    Starred
+                                </h2>
+                                <p className="mt-0.5 text-xs text-[#626960]">
+                                    {starredTotal} shared items · oldest first
+                                </p>
+                            </div>
+                            <FiStar className="ml-auto mr-1 text-[#d8f45a]" />
+                        </div>
+
+                        <div className="scrollbar-aetherion flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+                            {starredLoading ? (
+                                <div className="flex min-h-[40vh] items-center justify-center">
+                                    <p className="text-sm text-[#626960]">Loading...</p>
+                                </div>
+                            ) : starredChronological.length === 0 ? (
+                                <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
+                                    <FiStar className="text-3xl text-[#454c45]" />
+                                    <p className="mt-3 text-sm text-[#858d84]">No starred messages yet.</p>
+                                    <p className="mt-1 max-w-xs text-xs text-[#626960]">
+                                        Star a message, photo, GIF or video from the chat to keep it here.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="mx-auto w-full max-w-3xl space-y-2">
+                                    {starredChronological.map((item) => {
+                                        const sender = item.sender && typeof item.sender === "object"
+                                            ? item.sender
+                                            : null;
+                                        const senderId = sender?._id || item.sender;
+                                        const senderName = String(senderId) === String(user?._id)
+                                            ? "You"
+                                            : [sender?.firstName, sender?.lastName].filter(Boolean).join(" ") || fullName;
+                                        const reply = item.replyTo;
+                                        const replySender = reply?.sender && typeof reply.sender === "object"
+                                            ? reply.sender
+                                            : null;
+                                        const replySenderId = replySender?._id || reply?.sender;
+                                        const replySenderName = String(replySenderId) === String(user?._id)
+                                            ? "You"
+                                            : [replySender?.firstName, replySender?.lastName].filter(Boolean).join(" ") || fullName;
+                                        const replyPreview = reply?.deletedForEveryone
+                                            ? "Message deleted for everyone"
+                                            : reply?.text?.trim() || (
+                                                reply?.type === "image" ? "Photo" :
+                                                reply?.type === "video" ? "Video" :
+                                                reply?.type === "gif" ? "GIF" :
+                                                reply?.type === "document" ? reply?.document?.name || "Document" :
+                                                reply?.type === "poll" ? "Poll" :
+                                                reply?.type === "location" ? "Location" :
+                                                reply?.type === "contact" ? "Contact" : ""
+                                            );
+                                        const itemPreview = item.text?.trim() || (
+                                            item.type === "image" ? "Photo" :
+                                            item.type === "video" ? "Video" :
+                                            item.type === "gif" ? "GIF" :
+                                            item.type === "document" ? item.document?.name || "Document" :
+                                            item.type === "poll" ? "Poll" :
+                                            item.type === "location" ? "Location" :
+                                            item.type === "contact" ? "Contact" : "Message"
+                                        );
+                                        const createdLabel = item.createdAt
+                                            ? new Date(item.createdAt).toLocaleString(undefined, {
+                                                month: "short",
+                                                day: "numeric",
+                                                year: "numeric",
+                                                hour: "numeric",
+                                                minute: "2-digit",
+                                            })
+                                            : "";
+
+                                        return (
+                                            <button
+                                                key={item._id}
+                                                type="button"
+                                                onClick={() => openStarredItem(item)}
+                                                disabled={!isVisualMedia(item)}
+                                                className="flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3 text-left transition hover:border-white/[0.1] hover:bg-white/[0.045] disabled:cursor-default"
+                                            >
+                                                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#151a16]">
+                                                    {item.type === "image" || item.type === "gif" ? (
+                                                        <img src={item.mediaUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                                                    ) : item.type === "video" ? (
+                                                        <>
+                                                            <video src={item.mediaUrl} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                                                            <IoPlay className="absolute text-xl text-white drop-shadow" />
+                                                        </>
+                                                    ) : (
+                                                        <FiStar className="text-lg text-[#d8f45a]" />
+                                                    )}
+                                                    {item.type === "gif" && (
+                                                        <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 py-0.5 text-[8px] font-bold text-white">GIF</span>
+                                                    )}
+                                                </div>
+
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                                        <span className="text-xs font-semibold text-[#d8f45a]">{senderName}</span>
+                                                        <span className="text-[10px] text-[#626960]">{createdLabel}</span>
+                                                    </div>
+
+                                                    {reply && (
+                                                        <div className="mt-1 truncate border-l-2 border-[#879b82] pl-2 text-[10px] text-[#858d84]">
+                                                            Replied to {replySenderName}: {replyPreview}
+                                                        </div>
+                                                    )}
+
+                                                    <p className="mt-1 line-clamp-2 break-words text-sm text-[#e1e4dc]">
+                                                        {itemPreview}
+                                                    </p>
+                                                </div>
+
+                                                {isVisualMedia(item) && (
+                                                    <IoChevronForward className="shrink-0 text-sm text-[#626960]" />
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* MEDIA VIEWER */}
             {mediaViewerOpen &&
-                visualMedia.length > 0 && (
+                (mediaViewerItems || visualMedia).length > 0 && (
                     <MediaViewer
-                        mediaItems={visualMedia}
+                        mediaItems={mediaViewerItems || visualMedia}
                         initialIndex={
                             mediaViewerIndex
                         }
