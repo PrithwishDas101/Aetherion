@@ -1205,9 +1205,14 @@ const Chat = ({ socket }) => {
         setAllMessages((previous) => previous.map((item) => updatedById.get(String(item._id)) || item));
       }
       if (succeeded.length) updateLastMessagePreview(succeeded[succeeded.length - 1].data);
-      if (failed.length) toast.error(`${succeeded.length} deleted, ${failed.length} could not be deleted.`);
-      else toast.success(scope === "me" ? `${succeeded.length} messages deleted for you.` : `${succeeded.length} messages deleted for everyone.`);
-      cancelMessageSelection();
+      if (failed.length) {
+        toast.error(`${succeeded.length} deleted, ${failed.length} could not be deleted.`);
+        setSelectedMessageIds(failed.map((item) => String(item._id)));
+        setIsMessageSelectionMode(true);
+      } else {
+        toast.success(scope === "me" ? `${succeeded.length} messages deleted for you.` : `${succeeded.length} messages deleted for everyone.`);
+        cancelMessageSelection();
+      }
     } catch (error) {
       logSafeClientError("Bulk message deletion", error);
       toast.error("Some messages could not be deleted. Please try again.");
@@ -1219,20 +1224,25 @@ const Chat = ({ socket }) => {
     const shouldStar = !allSelectedAreStarred;
     setIsBulkActionRunning(true);
     let updatedCount = 0;
-    let failedCount = 0;
+    const failedMessages = [];
     try {
       for (const selectedMessage of selectedMessages) {
         if (!!selectedMessage.starred === shouldStar) { updatedCount += 1; continue; }
         const response = await toggleMessageStar(selectedMessage._id);
-        if (!response?.success || !response.data) { failedCount += 1; continue; }
+        if (!response?.success || !response.data) { failedMessages.push(selectedMessage); continue; }
         updatedCount += 1;
         setAllMessages((previous) => previous.map((item) => String(item._id) === String(selectedMessage._id) ? response.data : item));
         updateLastMessagePreview(response.data);
         sendMessageChanged(socket, { messageId: selectedMessage._id, chatId: selectedChat?._id, action: "star" });
       }
-      if (failedCount) toast.error(`${failedCount} messages could not be updated.`);
-      else toast.success(shouldStar ? `${updatedCount} messages starred.` : `${updatedCount} messages unstarred.`);
-      cancelMessageSelection();
+      if (failedMessages.length) {
+        toast.error(`${failedMessages.length} messages could not be updated.`);
+        setSelectedMessageIds(failedMessages.map((item) => String(item._id)));
+        setIsMessageSelectionMode(true);
+      } else {
+        toast.success(shouldStar ? `${updatedCount} messages starred.` : `${updatedCount} messages unstarred.`);
+        cancelMessageSelection();
+      }
     } catch (error) {
       logSafeClientError("Bulk message starring", error);
       toast.error("Some stars could not be updated. Please try again.");
