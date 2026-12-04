@@ -179,9 +179,9 @@ const MessageBubble = ({
       onPointerMove={cancelLongPress}
       onContextMenu={(event) => {
         event.preventDefault();
-        setActionsOpen(true);
+        if (!selectionMode) setActionsOpen(true);
       }}
-      className={`group relative flex w-full items-center gap-2 rounded-xl transition-all duration-300 ${isMyMessage
+      className={`group relative flex w-full items-center gap-2 rounded-xl transition-all duration-200 ${selectionMode ? (isMyMessage ? "pr-9" : "pl-9") : ""} ${selectionMode && isSelected ? "bg-[var(--home-selected)]/70" : ""} ${isMyMessage
         ? "justify-end"
         : "justify-start"
         } ${isHighlighted
