@@ -148,6 +148,16 @@ export const sendMessage = async (req, res) => {
           message: "Reply message does not belong to this chat.",
         });
       }
+
+      if (
+        repliedMessage.deletedForEveryone ||
+        repliedMessage.deletedFor?.some((id) => String(id) === senderId)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "You cannot reply to a deleted message.",
+        });
+      }
     }
 
     let sharedContact = null;
@@ -527,6 +537,8 @@ export const deleteMessage = async (req, res) => {
       message.contact = undefined;
       message.poll = null;
       message.reactions = [];
+      message.starred = false;
+      message.starredAt = null;
     } else if (!message.deletedFor.some((id) => String(id) === String(req.user.userId))) {
       message.deletedFor.push(req.user.userId);
     }
@@ -542,6 +554,54 @@ export const deleteMessage = async (req, res) => {
     });
   } catch (error) {
     logSafeError("Delete message", error, { messageId: req.params?.messageId });
+    return res.status(500).json({ success: false, message: "Internal server error." });
+  }
+};
+
+// STAR OR UNSTAR A MESSAGE FOR EVERYONE IN THE CHAT
+export const toggleMessageStar = async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const userId = String(req.user.userId);
+
+    if (!mongoose.Types.ObjectId.isValid(messageId)) {
+      return res.status(400).json({ success: false, message: "Invalid message ID." });
+    }
+
+    const message = await Message.findById(messageId);
+    if (
+      !message ||
+      message.deletedForEveryone ||
+      message.deletedFor?.some((id) => String(id) === userId)
+    ) {
+      return res.status(404).json({ success: false, message: "Message not found." });
+    }
+
+    const chat = await Chat.findOne({
+      _id: message.chatId,
+      members: userId,
+    });
+
+    if (!chat) {
+      return res.status(404).json({ success: false, message: "Message not found." });
+    }
+
+    message.starred = !Boolean(message.starred);
+    message.starredAt = message.starred ? new Date() : null;
+    await message.save();
+
+    await message.populate({
+      path: "replyTo",
+      select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: message.starred ? "Message starred." : "Message unstarred.",
+      data: message,
+    });
+  } catch (error) {
+    logSafeError("Star message", error, { messageId: req.params?.messageId });
     return res.status(500).json({ success: false, message: "Internal server error." });
   }
 };
