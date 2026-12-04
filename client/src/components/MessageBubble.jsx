@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IoCheckmark, IoCheckmarkDone, IoTimeOutline } from "react-icons/io5";
 
 import {
+  FiCheck,
   FiCornerUpLeft,
   FiCornerUpRight,
   FiFileText,
@@ -38,6 +39,10 @@ const MessageBubble = ({
   onStar,
   activeMessageActionsId,
   setActiveMessageActionsId,
+  onSelectMessages,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelection,
 }) => {
   const actionsOpen = String(activeMessageActionsId) === String(message._id);
   const setActionsOpen = (isOpen) => {
@@ -184,8 +189,20 @@ const MessageBubble = ({
           : ""
         } ${actionsOpen ? "z-[100]" : "z-0"}`}
     >
+      {selectionMode && (
+        <button
+          type="button"
+          onClick={() => onToggleSelection?.(message)}
+          aria-label={isSelected ? "Deselect message" : "Select message"}
+          aria-pressed={isSelected}
+          className={`absolute top-1/2 z-40 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border transition ${isMyMessage ? "right-1" : "left-1"} ${isSelected ? "border-[#879b82] bg-[#879b82] text-white shadow-sm" : "border-[var(--home-border)] bg-[var(--home-surface)] text-transparent hover:border-[#879b82]"}`}
+        >
+          {isSelected ? <FiCheck className="text-sm" /> : <span className="h-2 w-2 rounded-full bg-[var(--home-muted)]/30" />}
+        </button>
+      )}
+
       {/* REPLY BUTTON — RECEIVED MESSAGE */}
-      {!isMyMessage && !message.deletedForEveryone && (
+      {!selectionMode && !isMyMessage && !message.deletedForEveryone && (
         <div className="order-2 shrink-0">
           <button
             type="button"
@@ -564,7 +581,7 @@ const MessageBubble = ({
                 <IoCheckmark className="text-sm text-[#525252]" />
               ))}
           </div>
-          {!message.deletedForEveryone && (
+          {!selectionMode && !message.deletedForEveryone && (
             <div className={`absolute top-1 z-30 ${isMyMessage ? "right-1" : "left-1"}`}>
               <MessageActions
                 message={message}
@@ -576,6 +593,7 @@ const MessageBubble = ({
                 onDelete={(scope) => onDelete?.(message, scope)}
                 onReact={(emoji) => onReact?.(message, emoji)}
                 onStar={() => onStar?.(message)}
+                onSelectMessages={() => onSelectMessages?.(message)}
                 open={actionsOpen}
                 onOpenChange={setActionsOpen}
               />
@@ -611,7 +629,7 @@ const MessageBubble = ({
       )}
 
       {/* REPLY BUTTON — SENT MESSAGE */}
-      {isMyMessage && !message.deletedForEveryone && (
+      {!selectionMode && isMyMessage && !message.deletedForEveryone && (
         <div className="shrink-0">
           <button
             type="button"
