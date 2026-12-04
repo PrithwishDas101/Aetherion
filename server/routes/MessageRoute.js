@@ -6,6 +6,7 @@ import {
   getAllMessages,
   editMessage,
   deleteMessage,
+  toggleMessageStar,
   reactToMessage,
 } from "../controllers/messageController.js";
 import {
@@ -31,6 +32,7 @@ router.post(
 );
 router.patch("/:messageId", protectRoute, messageIpLimiter, messageUserLimiter, editMessage);
 router.delete("/:messageId", protectRoute, messageIpLimiter, messageUserLimiter, deleteMessage);
+router.post("/:messageId/star", protectRoute, messageIpLimiter, messageUserLimiter, toggleMessageStar);
 router.post("/:messageId/reaction", protectRoute, messageIpLimiter, messageUserLimiter, reactToMessage);
 router.get("/:chatId", protectRoute, getAllMessages);
 
