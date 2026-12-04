@@ -13,6 +13,7 @@ import {
   editMessage as updateMessage,
   deleteMessage as removeMessage,
   reactToMessage as toggleMessageReaction,
+  toggleMessageStar,
 } from "../apiCalls/messageApi.js";
 import {
   createPoll,
@@ -1161,6 +1162,25 @@ const Chat = ({ socket }) => {
     toast.success("Message deleted for everyone.");
   };
 
+  const handleStarMessage = async (selectedMessage) => {
+    const response = await toggleMessageStar(selectedMessage._id);
+    if (!response?.success || !response.data) {
+      toast.error(response?.message || "Could not update this star.");
+      return;
+    }
+
+    setAllMessages((previous) => previous.map((item) =>
+      String(item._id) === String(selectedMessage._id) ? response.data : item
+    ));
+    updateLastMessagePreview(response.data);
+    sendMessageChanged(socket, {
+      messageId: selectedMessage._id,
+      chatId: selectedChat?._id,
+      action: "star",
+    });
+    toast.success(response.data.starred ? "Message starred." : "Message unstarred.");
+  };
+
   const handleReactToMessage = async (selectedMessage, emoji) => {
     const response = await toggleMessageReaction(selectedMessage._id, emoji);
     if (!response?.success || !response.data) {
@@ -1176,6 +1196,7 @@ const Chat = ({ socket }) => {
 
   // REPLY
   const startReply = (selectedMessage) => {
+    if (!selectedMessage || selectedMessage.deletedForEveryone) return;
     setReplyingTo(selectedMessage);
 
     requestAnimationFrame(() => {
@@ -2677,6 +2698,7 @@ const Chat = ({ socket }) => {
                   onEdit={handleEditMessage}
                   onDelete={handleDeleteMessage}
                   onReact={handleReactToMessage}
+                  onStar={handleStarMessage}
                   onMediaClick={openMediaViewer}
                   onPollVote={handlePollVote}
                   onChat={handleContactChat}
