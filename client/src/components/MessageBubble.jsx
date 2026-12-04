@@ -6,6 +6,7 @@ import {
   FiCornerUpRight,
   FiFileText,
   FiPlay,
+  FiStar,
   FiTrash2,
 } from "react-icons/fi";
 
@@ -539,6 +540,13 @@ const MessageBubble = ({
             <span>
               {messageTime}
             </span>
+
+            {message.starred && (
+              <FiStar
+                className="ml-1 h-3 w-3 fill-current text-[#d8f45a]"
+                aria-label="Starred"
+              />
+            )}
 
             {isMyMessage &&
               (message.isUploading ? (
