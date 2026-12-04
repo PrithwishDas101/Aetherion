@@ -137,6 +137,8 @@ const messageSchema = new mongoose.Schema(
     deletedForEveryone: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
     deletedFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    starred: { type: Boolean, default: false },
+    starredAt: { type: Date, default: null },
     reactions: [{
       userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
       emoji: { type: String, enum: ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "🎉"], required: true },
@@ -149,6 +151,7 @@ const messageSchema = new mongoose.Schema(
 
 messageSchema.index({ chatId: 1, createdAt: -1, _id: -1 });
 messageSchema.index({ chatId: 1, type: 1, createdAt: -1, _id: -1 });
+messageSchema.index({ chatId: 1, starred: 1, createdAt: 1, _id: 1 });
 
 const Message = mongoose.model("Message", messageSchema);
 
