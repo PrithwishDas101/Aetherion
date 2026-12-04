@@ -34,6 +34,7 @@ const MessageBubble = ({
   onEdit,
   onDelete,
   onReact,
+  onStar,
   activeMessageActionsId,
   setActiveMessageActionsId,
 }) => {
@@ -183,7 +184,7 @@ const MessageBubble = ({
         } ${actionsOpen ? "z-[100]" : "z-0"}`}
     >
       {/* REPLY BUTTON — RECEIVED MESSAGE */}
-      {!isMyMessage && (
+      {!isMyMessage && !message.deletedForEveryone && (
         <div className="order-2 shrink-0">
           <button
             type="button"
@@ -243,7 +244,7 @@ const MessageBubble = ({
           {message.deletedForEveryone && (
             <p className="flex items-center gap-2 px-1 py-1.5 text-xs italic opacity-70">
               <FiTrash2 className="shrink-0" />
-              This message was deleted
+              Message deleted for everyone
             </p>
           )}
 
@@ -566,6 +567,7 @@ const MessageBubble = ({
                 onEdit={() => setIsEditing(true)}
                 onDelete={(scope) => onDelete?.(message, scope)}
                 onReact={(emoji) => onReact?.(message, emoji)}
+                onStar={() => onStar?.(message)}
                 open={actionsOpen}
                 onOpenChange={setActionsOpen}
               />
@@ -601,7 +603,7 @@ const MessageBubble = ({
       )}
 
       {/* REPLY BUTTON — SENT MESSAGE */}
-      {isMyMessage && (
+      {isMyMessage && !message.deletedForEveryone && (
         <div className="shrink-0">
           <button
             type="button"
