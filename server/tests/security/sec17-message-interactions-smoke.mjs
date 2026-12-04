@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import Chat from "../../models/Chat.js";
 import Message from "../../models/Message.js";
-import { editMessage, deleteMessage, reactToMessage } from "../../controllers/messageController.js";
+import { editMessage, deleteMessage, reactToMessage, toggleMessageStar } from "../../controllers/messageController.js";
 
 const ids = {
   sender: "000000000000000000000001",
@@ -18,7 +18,8 @@ const response = () => ({
 });
 const makeMessage = () => ({
   _id: ids.message, chatId: ids.chat, sender: ids.sender, type: "text",
-  text: "before", editedAt: null, deletedFor: [], deletedForEveryone: false, reactions: [],
+  text: "before", editedAt: null, deletedFor: [], deletedForEveryone: false,
+  starred: false, starredAt: null, reactions: [],
   async save() {},
   async populate() { return this; },
 });
@@ -85,12 +86,39 @@ try {
   assert.equal(invalidReaction.statusCode, 400);
 
   message = makeMessage();
+  const starByRecipient = response();
+  await toggleMessageStar({ params: { messageId: ids.message }, user: { userId: ids.recipient } }, starByRecipient);
+  assert.equal(starByRecipient.statusCode, 200);
+  assert.equal(message.starred, true);
+  assert.ok(message.starredAt instanceof Date);
+
+  const unstarBySender = response();
+  await toggleMessageStar({ params: { messageId: ids.message }, user: { userId: ids.sender } }, unstarBySender);
+  assert.equal(unstarBySender.statusCode, 200);
+  assert.equal(message.starred, false);
+  assert.equal(message.starredAt, null);
+
+  const outsiderStar = response();
+  await toggleMessageStar({ params: { messageId: ids.message }, user: { userId: ids.outsider } }, outsiderStar);
+  assert.equal(outsiderStar.statusCode, 404);
+
+  message = makeMessage();
+  message.deletedForEveryone = true;
+  const starDeletedMessage = response();
+  await toggleMessageStar({ params: { messageId: ids.message }, user: { userId: ids.recipient } }, starDeletedMessage);
+  assert.equal(starDeletedMessage.statusCode, 404);
+
+  message = makeMessage();
+  message.starred = true;
+  message.starredAt = new Date();
   const deleteEveryone = response();
   await deleteMessage({ params: { messageId: ids.message }, body: { scope: "everyone" }, user: { userId: ids.sender } }, deleteEveryone);
   assert.equal(deleteEveryone.statusCode, 200);
   assert.equal(message.deletedForEveryone, true);
   assert.equal(message.text, "");
-  console.log("message interactions smoke: edit ownership, deletion scopes, reactions and validation passed");
+  assert.equal(message.starred, false);
+  assert.equal(message.starredAt, null);
+  console.log("message interactions smoke: edit ownership, scoped deletion, shared stars, reactions and validation passed");
 } finally {
   Message.findById = originals.findById;
   Message.findOne = originals.findOne;
