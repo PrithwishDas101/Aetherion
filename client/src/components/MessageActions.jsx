@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   FiCopy,
+  FiCheckSquare,
   FiCornerUpLeft,
   FiEdit2,
   FiMoreVertical,
@@ -20,6 +21,7 @@ const MessageActions = ({
   onDelete,
   onReact,
   onStar,
+  onSelectMessages,
   open,
   onOpenChange,
 }) => {
@@ -152,6 +154,18 @@ const MessageActions = ({
           }
         >
           <div className="space-y-1">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => choose(onSelectMessages)}
+              className={menuItemClass}
+            >
+              <span className={iconClass}><FiCheckSquare /></span>
+              <span>Select messages</span>
+            </button>
+
+            <div className="my-1 border-t border-[var(--home-border)]" />
+
             <button
               type="button"
               role="menuitem"
