@@ -117,7 +117,6 @@ const MessageBubble = ({
 
       gesture.longPressTriggered = true;
       gesture.lastTapAt = 0;
-      handlePointerCancel();
       onSelectMessages?.(message);
     }, 500);
   };
@@ -205,7 +204,11 @@ const MessageBubble = ({
   };
 
   useEffect(
-    () => () => clearTouchGestureTimer(),
+    () => () => {
+      if (touchGestureRef.current.timer) {
+        clearTimeout(touchGestureRef.current.timer);
+      }
+    },
     [],
   );
   const saveEdit = () => {
@@ -367,9 +370,17 @@ const MessageBubble = ({
             ? "max-w-[90%]"
             : "max-w-[75%]"
           }`}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        onPointerDown={(event) => {
+          if (!selectionMode) handlePointerDown(event);
+        }}
+        onPointerMove={(event) => {
+          if (selectionMode) handlePointerCancel();
+          else handlePointerMove(event);
+        }}
+        onPointerUp={() => {
+          if (selectionMode) handlePointerCancel();
+          else handlePointerUp();
+        }}
         onPointerCancel={handlePointerCancel}
         style={{
           transform: `translateX(${swipeOffset}px)`,
