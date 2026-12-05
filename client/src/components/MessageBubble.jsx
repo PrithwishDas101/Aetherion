@@ -76,8 +76,12 @@ const MessageBubble = ({
   const isTouchGesture = (event) =>
     event.pointerType === "touch" || event.pointerType === "pen";
 
-  const isInteractiveGestureTarget = (target) =>
-    Boolean(target?.closest?.('button, a, input, textarea, select, [contenteditable="true"]'));
+  const isActionControlTarget = (target) =>
+    Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"], [data-message-action-controls], button[aria-label="Reply to message"]'));
+
+  const isSafeDoubleTapTarget = (target) =>
+    !isActionControlTarget(target) &&
+    !target?.closest?.('button, a, [role="button"]');
 
   const clearTouchGestureTimer = () => {
     if (touchGestureRef.current.timer) {
@@ -99,7 +103,7 @@ const MessageBubble = ({
       selectionMode ||
       isEditing ||
       event.button > 0 ||
-      isInteractiveGestureTarget(event.target)
+      isActionControlTarget(event.target)
     ) {
       return;
     }
@@ -147,7 +151,7 @@ const MessageBubble = ({
       return;
     }
 
-    if (!isTouchGesture(event) || selectionMode || isInteractiveGestureTarget(event.target)) {
+    if (!isTouchGesture(event) || selectionMode || !isSafeDoubleTapTarget(event.target)) {
       gesture.lastTapAt = 0;
       return;
     }
