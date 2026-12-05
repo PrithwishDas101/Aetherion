@@ -158,7 +158,7 @@ const MessageActions = ({
               type="button"
               role="menuitem"
               onClick={() => choose(onSelectMessages)}
-              className={menuItemClass + " hidden md:flex"}
+              className={menuItemClass + " hidden [@media(any-hover:hover)_and_(any-pointer:fine)]:flex"}
             >
               <span className={iconClass}><FiCheckSquare /></span>
               <span>Select messages</span>
