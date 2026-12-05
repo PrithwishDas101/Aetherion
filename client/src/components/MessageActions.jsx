@@ -101,7 +101,7 @@ const MessageActions = ({
     "flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
   const toolbarVisibility = open
     ? "pointer-events-auto opacity-100"
-    : "pointer-events-none opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100";
+    : "pointer-events-none opacity-0 md:group-hover/message:pointer-events-auto md:group-hover/message:opacity-100";
 
   return (
     <div ref={rootRef} data-message-action-controls className="relative flex shrink-0 items-center gap-1">
