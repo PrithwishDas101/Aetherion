@@ -397,7 +397,7 @@ const MessageBubble = ({
         }}
       >
         <div
-          className={`relative w-fit max-w-full break-words ${isMedia ||
+          className={`group/message relative w-fit max-w-full break-words ${isMedia ||
             isPoll ||
             isLocation || 
             isContact
