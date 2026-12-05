@@ -50,7 +50,18 @@ const MessageBubble = ({
   };
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(message.text || "");
-  const longPressTimer = useRef(null);
+  const touchGestureRef = useRef({
+    timer: null,
+    active: false,
+    startX: 0,
+    startY: 0,
+    longPressTriggered: false,
+    suppressNextClick: false,
+    lastTapAt: 0,
+    lastTapX: 0,
+    lastTapY: 0,
+    lastPointerType: null,
+  });
   const messageTime = formatMessageTime(message.createdAt);
   const canEdit = isMyMessage && message.type === "text" && !message.deletedForEveryone;
   const canReact = !message.deletedForEveryone;
@@ -61,13 +72,142 @@ const MessageBubble = ({
     groups[reaction.emoji] = (groups[reaction.emoji] || 0) + 1;
     return groups;
   }, {}) || {};
-  const startLongPress = (event) => {
-    if (event.pointerType !== "touch") return;
-    clearTimeout(longPressTimer.current);
-    longPressTimer.current = setTimeout(() => setActionsOpen(true), 550);
+
+  const isTouchGesture = (event) =>
+    event.pointerType === "touch" || event.pointerType === "pen";
+
+  const isInteractiveGestureTarget = (target) =>
+    Boolean(target?.closest?.('button, a, input, textarea, select, [contenteditable="true"]'));
+
+  const clearTouchGestureTimer = () => {
+    if (touchGestureRef.current.timer) {
+      clearTimeout(touchGestureRef.current.timer);
+      touchGestureRef.current.timer = null;
+    }
   };
-  const cancelLongPress = () => clearTimeout(longPressTimer.current);
-  useEffect(() => () => clearTimeout(longPressTimer.current), []);
+
+  const startTouchGesture = (event) => {
+    const gesture = touchGestureRef.current;
+    gesture.lastPointerType = event.pointerType || null;
+
+    if (!isTouchGesture(event)) {
+      gesture.lastTapAt = 0;
+      return;
+    }
+
+    if (
+      selectionMode ||
+      isEditing ||
+      event.button > 0 ||
+      isInteractiveGestureTarget(event.target)
+    ) {
+      return;
+    }
+
+    clearTouchGestureTimer();
+    gesture.active = true;
+    gesture.startX = event.clientX;
+    gesture.startY = event.clientY;
+    gesture.longPressTriggered = false;
+    gesture.suppressNextClick = false;
+
+    gesture.timer = setTimeout(() => {
+      gesture.timer = null;
+      if (!gesture.active || selectionMode) return;
+
+      gesture.longPressTriggered = true;
+      gesture.lastTapAt = 0;
+      handlePointerCancel();
+      onSelectMessages?.(message);
+    }, 500);
+  };
+
+  const moveTouchGesture = (event) => {
+    const gesture = touchGestureRef.current;
+    if (!gesture.active || gesture.longPressTriggered) return;
+
+    const movedX = Math.abs(event.clientX - gesture.startX);
+    const movedY = Math.abs(event.clientY - gesture.startY);
+
+    if (movedX > 12 || movedY > 12) {
+      clearTouchGestureTimer();
+      gesture.active = false;
+      gesture.lastTapAt = 0;
+    }
+  };
+
+  const finishTouchGesture = (event) => {
+    const gesture = touchGestureRef.current;
+    clearTouchGestureTimer();
+
+    if (!gesture.active) return;
+    gesture.active = false;
+
+    if (gesture.longPressTriggered) {
+      gesture.suppressNextClick = true;
+      return;
+    }
+
+    if (!isTouchGesture(event) || selectionMode || isInteractiveGestureTarget(event.target)) {
+      gesture.lastTapAt = 0;
+      return;
+    }
+
+    const now = Date.now();
+    const tapDistance = Math.hypot(
+      event.clientX - gesture.lastTapX,
+      event.clientY - gesture.lastTapY,
+    );
+    const isDoubleTap =
+      gesture.lastTapAt > 0 &&
+      now - gesture.lastTapAt <= 330 &&
+      tapDistance <= 28;
+
+    if (isDoubleTap) {
+      gesture.lastTapAt = 0;
+      gesture.suppressNextClick = true;
+      onSelectMessages?.(message);
+      return;
+    }
+
+    gesture.lastTapAt = now;
+    gesture.lastTapX = event.clientX;
+    gesture.lastTapY = event.clientY;
+  };
+
+  const cancelTouchGesture = () => {
+    const gesture = touchGestureRef.current;
+    clearTouchGestureTimer();
+    gesture.active = false;
+    gesture.lastTapAt = 0;
+    gesture.suppressNextClick = gesture.longPressTriggered;
+  };
+
+  const handleMessageClickCapture = (event) => {
+    const gesture = touchGestureRef.current;
+
+    if (gesture.suppressNextClick) {
+      gesture.suppressNextClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    if (!selectionMode) return;
+
+    if (event.target.closest?.("[data-message-selection-control]")) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    onToggleSelection?.(message);
+  };
+
+  useEffect(
+    () => () => clearTouchGestureTimer(),
+    [],
+  );
   const saveEdit = () => {
     if (!editText.trim() || editText.trim() === (message.text || "")) {
       setIsEditing(false);
@@ -173,15 +313,18 @@ const MessageBubble = ({
 
   return (
     <div
-      onPointerDown={startLongPress}
-      onPointerUp={cancelLongPress}
-      onPointerCancel={cancelLongPress}
-      onPointerMove={cancelLongPress}
+      onPointerDown={startTouchGesture}
+      onPointerUp={finishTouchGesture}
+      onPointerCancel={cancelTouchGesture}
+      onPointerMove={moveTouchGesture}
+      onClickCapture={handleMessageClickCapture}
       onContextMenu={(event) => {
         event.preventDefault();
-        if (!selectionMode) setActionsOpen(true);
+        const lastPointerType = touchGestureRef.current.lastPointerType;
+        const wasTouchInput = lastPointerType === "touch" || lastPointerType === "pen";
+        if (!selectionMode && !wasTouchInput) setActionsOpen(true);
       }}
-      className={`group relative flex w-full items-center gap-2 rounded-xl transition-all duration-200 ${selectionMode ? (isMyMessage ? "pr-9" : "pl-9") : ""} ${selectionMode && isSelected ? "bg-[var(--home-selected)]/70" : ""} ${isMyMessage
+      className={`group relative flex w-full items-center gap-2 rounded-xl transition-all duration-200 ${selectionMode ? (isMyMessage ? "pr-9" : "pl-9") : ""} ${selectionMode ? "select-none" : ""} ${selectionMode && isSelected ? "bg-[var(--home-selected)]/70" : ""} ${isMyMessage
         ? "justify-end"
         : "justify-start"
         } ${isHighlighted
@@ -192,6 +335,7 @@ const MessageBubble = ({
       {selectionMode && (
         <button
           type="button"
+          data-message-selection-control
           onClick={() => onToggleSelection?.(message)}
           aria-label={isSelected ? "Deselect message" : "Select message"}
           aria-pressed={isSelected}
