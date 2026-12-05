@@ -104,7 +104,7 @@ const MessageActions = ({
     : "pointer-events-none opacity-0 md:group-hover:pointer-events-auto md:group-hover:opacity-100";
 
   return (
-    <div ref={rootRef} className="relative flex shrink-0 items-center gap-1">
+    <div ref={rootRef} data-message-action-controls className="relative flex shrink-0 items-center gap-1">
       <div
         className={
           "flex items-center gap-0.5 rounded-full border border-[var(--home-border)] bg-[var(--home-surface)] p-1 shadow-lg transition-opacity duration-150 " +
