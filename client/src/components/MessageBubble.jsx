@@ -179,7 +179,8 @@ const MessageBubble = ({
     clearTouchGestureTimer();
     gesture.active = false;
     gesture.lastTapAt = 0;
-    gesture.suppressNextClick = gesture.longPressTriggered;
+    gesture.longPressTriggered = false;
+    gesture.suppressNextClick = false;
   };
 
   const handleMessageClickCapture = (event) => {
