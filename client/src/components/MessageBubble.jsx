@@ -229,8 +229,13 @@ const MessageBubble = ({
     clearTouchGestureTimer();
     gesture.active = false;
     gesture.lastTapAt = 0;
-    gesture.longPressTriggered = false;
-    gesture.suppressNextClick = false;
+
+    // A pointer cancellation can follow a successful native touch hold.
+    // Preserve click suppression until the synthetic click has been consumed.
+    if (!touchHoldRef.current.triggered) {
+      gesture.longPressTriggered = false;
+      gesture.suppressNextClick = false;
+    }
   };
 
   const handleMessageClickCapture = (event) => {
