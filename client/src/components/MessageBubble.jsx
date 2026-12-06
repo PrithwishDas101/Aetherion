@@ -386,7 +386,8 @@ const MessageBubble = ({
         const wasTouchInput = lastPointerType === "touch" || lastPointerType === "pen";
         if (!selectionMode && !wasTouchInput) setActionsOpen(true);
       }}
-      className={`group relative flex w-full items-center gap-2 rounded-xl transition-all duration-200 ${selectionMode ? (isMyMessage ? "pr-9" : "pl-9") : ""} ${selectionMode ? "select-none" : ""} ${selectionMode && isSelected ? "bg-[var(--home-selected)]/70" : ""} ${isMyMessage
+      onDragStart={(event) => event.preventDefault()}
+      className={`group relative flex w-full items-center gap-2 rounded-xl select-none [-webkit-touch-callout:none] transition-all duration-200 ${selectionMode ? (isMyMessage ? "pr-9" : "pl-9") : ""} ${selectionMode && isSelected ? "bg-[var(--home-selected)]/70" : ""} ${isMyMessage
         ? "justify-end"
         : "justify-start"
         } ${isHighlighted
