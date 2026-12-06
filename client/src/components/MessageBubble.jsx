@@ -50,6 +50,13 @@ const MessageBubble = ({
   };
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(message.text || "");
+  const touchHoldRef = useRef({
+    timer: null,
+    active: false,
+    startX: 0,
+    startY: 0,
+    triggered: false,
+  });
   const touchGestureRef = useRef({
     timer: null,
     active: false,
@@ -108,21 +115,60 @@ const MessageBubble = ({
       return;
     }
 
-    clearTouchGestureTimer();
+    // Touch long-press is handled by native touch events below so it survives
+    // browsers that cancel a pointer stream while handling touch gestures.
     gesture.active = true;
     gesture.startX = event.clientX;
     gesture.startY = event.clientY;
     gesture.longPressTriggered = false;
     gesture.suppressNextClick = false;
+  };
 
-    gesture.timer = setTimeout(() => {
-      gesture.timer = null;
-      if (!gesture.active || selectionMode) return;
+  const clearTouchHoldTimer = () => {
+    if (touchHoldRef.current.timer) {
+      clearTimeout(touchHoldRef.current.timer);
+      touchHoldRef.current.timer = null;
+    }
+  };
 
-      gesture.longPressTriggered = true;
-      gesture.lastTapAt = 0;
-      onSelectMessages?.(message);
+  const startNativeTouchHold = (event) => {
+    if (selectionMode || isEditing || isActionControlTarget(event.target)) return;
+    const touch = event.touches?.[0];
+    if (!touch) return;
+
+    clearTouchHoldTimer();
+    touchHoldRef.current.active = true;
+    touchHoldRef.current.triggered = false;
+    touchHoldRef.current.startX = touch.clientX;
+    touchHoldRef.current.startY = touch.clientY;
+
+    touchHoldRef.current.timer = setTimeout(() => {
+      touchHoldRef.current.timer = null;
+      if (!touchHoldRef.current.active || selectionMode) return;
+      touchHoldRef.current.triggered = true;
+      touchGestureRef.current.lastTapAt = 0;
+      touchGestureRef.current.suppressNextClick = true;
+      onSelectMessages?.(message, "touch");
     }, 500);
+  };
+
+  const moveNativeTouchHold = (event) => {
+    if (!touchHoldRef.current.active || touchHoldRef.current.triggered) return;
+    const touch = event.touches?.[0];
+    if (!touch) return;
+
+    if (
+      Math.abs(touch.clientX - touchHoldRef.current.startX) > 12 ||
+      Math.abs(touch.clientY - touchHoldRef.current.startY) > 12
+    ) {
+      clearTouchHoldTimer();
+      touchHoldRef.current.active = false;
+    }
+  };
+
+  const finishNativeTouchHold = () => {
+    clearTouchHoldTimer();
+    touchHoldRef.current.active = false;
   };
 
   const moveTouchGesture = (event) => {
@@ -169,7 +215,7 @@ const MessageBubble = ({
     if (isDoubleTap) {
       gesture.lastTapAt = 0;
       gesture.suppressNextClick = true;
-      onSelectMessages?.(message);
+      onSelectMessages?.(message, "touch");
       return;
     }
 
@@ -210,9 +256,8 @@ const MessageBubble = ({
 
   useEffect(
     () => () => {
-      if (touchGestureRef.current.timer) {
-        clearTimeout(touchGestureRef.current.timer);
-      }
+      if (touchGestureRef.current.timer) clearTimeout(touchGestureRef.current.timer);
+      if (touchHoldRef.current.timer) clearTimeout(touchHoldRef.current.timer);
     },
     [],
   );
@@ -325,6 +370,10 @@ const MessageBubble = ({
       onPointerUp={finishTouchGesture}
       onPointerCancel={cancelTouchGesture}
       onPointerMove={moveTouchGesture}
+      onTouchStart={startNativeTouchHold}
+      onTouchMove={moveNativeTouchHold}
+      onTouchEnd={finishNativeTouchHold}
+      onTouchCancel={finishNativeTouchHold}
       onClickCapture={handleMessageClickCapture}
       onContextMenu={(event) => {
         event.preventDefault();
