@@ -2642,7 +2642,7 @@ const Chat = ({ socket }) => {
     <div className="aetherion-chat-panel flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-[#FFFFFF] px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
       {/* CHAT HEADER */}
       {isTouchSelectionMode ? (
-        <div className="aetherion-chat-header mb-4 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--home-border)] px-2 sm:px-4 md:hidden">
+        <div className="aetherion-chat-header mb-4 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--home-border)] px-2 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -2703,7 +2703,7 @@ const Chat = ({ socket }) => {
           </div>
         </div>
       ) : (
-        <div className={`aetherion-chat-header mb-4 flex shrink-0 items-center border-b border-[#E5E5E5] px-2 py-3 sm:mb-5 sm:px-4 ${isMessageSelectionMode ? "hidden md:flex" : ""}`}>
+        <div className="aetherion-chat-header mb-4 flex shrink-0 items-center border-b border-[#E5E5E5] px-2 py-3 sm:mb-5 sm:px-4">
           {/* BACK */}
           <button
             type="button"
