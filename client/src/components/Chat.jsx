@@ -1263,11 +1263,7 @@ const Chat = ({ socket }) => {
         setIsMessageSelectionMode(true);
         setIsTouchSelectionMode(wasTouchSelectionMode);
       } else {
-        toast.success(
-          scope === "me"
-            ? `${succeeded.length} messages deleted for you.`
-            : `${succeeded.length} messages deleted for everyone.`,
-        );
+        // Successful bulk deletion is silent; optimistic removal already updated the chat.
       }
     } catch (error) {
       logSafeClientError("Bulk message deletion", error);
@@ -1370,9 +1366,9 @@ const Chat = ({ socket }) => {
           chatId: selectedChat?._id,
           action: "delete-everyone",
         });
-        toast.success("Message deleted for everyone.");
+        // Successful deletion is silent; the message has already disappeared optimistically.
       } else {
-        toast.success("Message deleted for you.");
+        // Successful deletion is silent; the message has already disappeared optimistically.
       }
     } catch (error) {
       logSafeClientError("Delete message", error);
