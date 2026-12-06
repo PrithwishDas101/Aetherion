@@ -1191,41 +1191,101 @@ const Chat = ({ socket }) => {
   const allSelectedAreStarred = selectedMessages.length > 0 && selectedMessages.every((item) => item.starred);
 
   const handleBulkDelete = async (scope) => {
-    if (!selectedMessages.length || isBulkActionRunning) return;
+    const messagesToDelete = [...selectedMessages];
+    if (!messagesToDelete.length || isBulkActionRunning) return;
     if (scope === "everyone" && !canDeleteSelectedForEveryone) {
       toast.error("You can only delete your own messages for everyone.");
       return;
     }
+
+    const wasTouchSelectionMode = isTouchSelectionMode;
+    const originalMessages = [...allMessages];
+    const originalIndexes = new Map(
+      messagesToDelete.map((item) => [
+        String(item._id),
+        originalMessages.findIndex((message) => String(message._id) === String(item._id)),
+      ]),
+    );
+
+    // Optimistically remove messages before waiting for the database.
+    const deletingIds = new Set(messagesToDelete.map((item) => String(item._id)));
+    setAllMessages((previous) => previous.filter((item) => !deletingIds.has(String(item._id))));
+    setIsMessageSelectionMode(false);
+    setIsTouchSelectionMode(false);
+    setShowBulkDeleteModal(false);
+    setSelectedMessageIds([]);
     setIsBulkActionRunning(true);
-    const succeeded = [];
-    const failed = [];
+
     try {
-      for (const selectedMessage of selectedMessages) {
-        const response = await removeMessage(selectedMessage._id, scope);
-        if (!response?.success || !response.data) { failed.push(selectedMessage); continue; }
-        succeeded.push({ message: selectedMessage, data: response.data });
-        if (scope === "everyone") sendMessageChanged(socket, { messageId: selectedMessage._id, chatId: selectedChat?._id, action: "delete-everyone" });
+      const results = await Promise.all(messagesToDelete.map(async (message) => {
+        try {
+          const response = await removeMessage(message._id, scope);
+          return response?.success && response.data
+            ? { message, data: response.data }
+            : { message, error: response?.message || "Delete request failed." };
+        } catch (error) {
+          return { message, error };
+        }
+      }));
+
+      const succeeded = results.filter((result) => result.data);
+      const failed = results.filter((result) => !result.data);
+
+      for (const result of succeeded) {
+        if (scope === "everyone") {
+          sendMessageChanged(socket, {
+            messageId: result.message._id,
+            chatId: selectedChat?._id,
+            action: "delete-everyone",
+          });
+        }
+        updateLastMessagePreview(result.data);
       }
-      const succeededIds = new Set(succeeded.map(({ message }) => String(message._id)));
-      if (scope === "me") {
-        setAllMessages((previous) => previous.filter((item) => !succeededIds.has(String(item._id))));
-      } else {
-        const updatedById = new Map(succeeded.map(({ message, data }) => [String(message._id), data]));
-        setAllMessages((previous) => previous.map((item) => updatedById.get(String(item._id)) || item));
-      }
-      if (succeeded.length) updateLastMessagePreview(succeeded[succeeded.length - 1].data);
+
       if (failed.length) {
-        toast.error(`${succeeded.length} deleted, ${failed.length} could not be deleted.`);
-        setSelectedMessageIds(failed.map((item) => String(item._id)));
+        const failedMessages = failed
+          .map((result) => result.message)
+          .sort((a, b) => originalIndexes.get(String(a._id)) - originalIndexes.get(String(b._id)));
+
+        // Restore only failed deletions, in their original positions.
+        setAllMessages((previous) => {
+          const restored = [...previous];
+          for (const message of failedMessages) {
+            const index = Math.max(0, Math.min(originalIndexes.get(String(message._id)), restored.length));
+            restored.splice(index, 0, message);
+          }
+          return restored;
+        });
+        toast.error(
+          `${succeeded.length} deleted, ${failed.length} could not be deleted. Failed messages were restored.`,
+        );
+        setSelectedMessageIds(failedMessages.map((item) => String(item._id)));
         setIsMessageSelectionMode(true);
+        setIsTouchSelectionMode(wasTouchSelectionMode);
       } else {
-        toast.success(scope === "me" ? `${succeeded.length} messages deleted for you.` : `${succeeded.length} messages deleted for everyone.`);
-        cancelMessageSelection();
+        toast.success(
+          scope === "me"
+            ? `${succeeded.length} messages deleted for you.`
+            : `${succeeded.length} messages deleted for everyone.`,
+        );
       }
     } catch (error) {
       logSafeClientError("Bulk message deletion", error);
-      toast.error("Some messages could not be deleted. Please try again.");
-    } finally { setIsBulkActionRunning(false); }
+      setAllMessages((previous) => {
+        const existingIds = new Set(previous.map((item) => String(item._id)));
+        const restored = [...previous];
+        for (const message of messagesToDelete) {
+          if (!existingIds.has(String(message._id))) {
+            const index = Math.max(0, Math.min(originalIndexes.get(String(message._id)), restored.length));
+            restored.splice(index, 0, message);
+          }
+        }
+        return restored;
+      });
+      toast.error("Messages could not be deleted. They have been restored.");
+    } finally {
+      setIsBulkActionRunning(false);
+    }
   };
 
   const handleBulkStar = async () => {
@@ -1283,23 +1343,47 @@ const Chat = ({ socket }) => {
   };
 
   const handleDeleteMessage = async (selectedMessage, scope) => {
-    const response = await removeMessage(selectedMessage._id, scope);
-    if (!response?.success) {
-      toast.error(response?.message || "Could not delete this message.");
-      return;
-    }
-    if (scope === "me") {
+    const messageId = String(selectedMessage?._id || "");
+    if (!messageId) return;
+    const originalIndex = allMessages.findIndex((item) => String(item._id) === messageId);
+
+    // Remove it from the chat immediately; the server request continues in the background.
+    setAllMessages((previous) => previous.filter((item) => String(item._id) !== messageId));
+
+    try {
+      const response = await removeMessage(selectedMessage._id, scope);
+      if (!response?.success || !response.data) {
+        setAllMessages((previous) => {
+          if (previous.some((item) => String(item._id) === messageId)) return previous;
+          const restored = [...previous];
+          restored.splice(Math.max(0, Math.min(originalIndex, restored.length)), 0, selectedMessage);
+          return restored;
+        });
+        toast.error(response?.message || "Could not delete this message. It has been restored.");
+        return;
+      }
+
       updateLastMessagePreview(response.data);
-      setAllMessages((previous) => previous.filter((item) => String(item._id) !== String(selectedMessage._id)));
-      toast.success("Message deleted for you.");
-      return;
+      if (scope === "everyone") {
+        sendMessageChanged(socket, {
+          messageId: selectedMessage._id,
+          chatId: selectedChat?._id,
+          action: "delete-everyone",
+        });
+        toast.success("Message deleted for everyone.");
+      } else {
+        toast.success("Message deleted for you.");
+      }
+    } catch (error) {
+      logSafeClientError("Delete message", error);
+      setAllMessages((previous) => {
+        if (previous.some((item) => String(item._id) === messageId)) return previous;
+        const restored = [...previous];
+        restored.splice(Math.max(0, Math.min(originalIndex, restored.length)), 0, selectedMessage);
+        return restored;
+      });
+      toast.error("Could not delete this message. It has been restored.");
     }
-    setAllMessages((previous) => previous.map((item) =>
-      String(item._id) === String(selectedMessage._id) ? response.data : item
-    ));
-    updateLastMessagePreview(response.data);
-    sendMessageChanged(socket, { messageId: selectedMessage._id, chatId: selectedChat?._id, action: "delete-everyone" });
-    toast.success("Message deleted for everyone.");
   };
 
   const handleStarMessage = async (selectedMessage) => {
