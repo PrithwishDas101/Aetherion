@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { FiArrowLeft, FiCopy, FiSmile, FiStar, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiCopy, FiCornerUpLeft, FiSmile, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { MdKeyboard } from "react-icons/md";
 import { FaPaperPlane } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -110,6 +110,8 @@ const Chat = ({ socket }) => {
   const [message, setMessage] = useState("");
   const [activeMessageActionsId, setActiveMessageActionsId] = useState(null);
   const [isMessageSelectionMode, setIsMessageSelectionMode] = useState(false);
+  const [isTouchSelectionMode, setIsTouchSelectionMode] = useState(false);
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState([]);
   const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
   const [allMessages, setAllMessages] = useState([]);
@@ -194,6 +196,8 @@ const Chat = ({ socket }) => {
   useEffect(() => {
     setActiveMessageActionsId(null);
     setIsMessageSelectionMode(false);
+    setIsTouchSelectionMode(false);
+    setShowBulkDeleteModal(false);
     setSelectedMessageIds([]);
   }, [selectedChat?._id]);
 
@@ -202,6 +206,8 @@ const Chat = ({ socket }) => {
     const handleSelectionKeyDown = (event) => {
       if (event.key === "Escape") {
         setIsMessageSelectionMode(false);
+        setIsTouchSelectionMode(false);
+        setShowBulkDeleteModal(false);
         setSelectedMessageIds([]);
       }
     };
@@ -1146,10 +1152,11 @@ const Chat = ({ socket }) => {
 
 
   // DESKTOP MULTI-MESSAGE SELECTION
-  const startMessageSelection = (selectedMessage) => {
+  const startMessageSelection = (selectedMessage, source = "desktop") => {
     if (!selectedMessage?._id) return;
     setActiveMessageActionsId(null);
     setIsMessageSelectionMode(true);
+    setIsTouchSelectionMode(source === "touch");
     setSelectedMessageIds([String(selectedMessage._id)]);
   };
 
@@ -1171,6 +1178,8 @@ const Chat = ({ socket }) => {
 
   const cancelMessageSelection = () => {
     setIsMessageSelectionMode(false);
+    setIsTouchSelectionMode(false);
+    setShowBulkDeleteModal(false);
     setSelectedMessageIds([]);
   };
 
@@ -2632,120 +2641,127 @@ const Chat = ({ socket }) => {
   return (
     <div className="aetherion-chat-panel flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-[#FFFFFF] px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
       {/* CHAT HEADER */}
-      <div className="aetherion-chat-header mb-4 flex shrink-0 items-center border-b border-[#E5E5E5] px-2 py-3 sm:mb-5 sm:px-4">
-        {/* BACK */}
-        <button
-          type="button"
-          onClick={leaveChat}
-          className="aetherion-button mr-3 h-9 w-9 shrink-0 text-base md:hidden"
-          aria-label="Back to chats"
-        >
-          <span>
-            <FiArrowLeft />
-          </span>
-        </button>
-
-        {/* CONTACT PROFILE */}
-        <button
-          type="button"
-          onClick={openSelectedUserProfile}
-          disabled={!selectedUser?._id}
-          className="group flex min-w-0 flex-1 items-center justify-end gap-3 rounded-xl px-2 py-1.5 text-right transition disabled:cursor-default disabled:hover:bg-transparent"
-          aria-label={
-            selectedUser
-              ? `View ${selectedUser.firstName} ${selectedUser.lastName}'s profile`
-              : "View contact profile"
-          }
-        >
-          {/* NAME + PRESENCE */}
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold text-[#171717] transition group-hover:text-[#171717]">
-              {selectedUser
-                ? `${selectedUser.firstName} ${selectedUser.lastName}`
-                : "Chat"}
-            </p>
-
-            {selectedUser &&
-              selectedUser.publicPresenceStatus !==
-              PRESENCE_STATUS.AUTOMATIC ? (
-              <p className="flex items-center justify-end gap-1 text-xs text-[#737373]">
-                <PresenceIcon
-                  status={effectivePresenceStatus}
-                  size="small"
-                />
-
-                <span>
-                  {effectivePresenceStatus ===
-                    PRESENCE_STATUS.ONLINE &&
-                    "Online"}
-
-                  {effectivePresenceStatus ===
-                    PRESENCE_STATUS.OFF_PLANET &&
-                    "Off Planet"}
-
-                  {effectivePresenceStatus ===
-                    PRESENCE_STATUS.IDLE &&
-                    "Idle"}
-
-                  {effectivePresenceStatus ===
-                    PRESENCE_STATUS.DND &&
-                    "DND"}
-                </span>
-              </p>
-            ) : (
-              <p className="flex items-center justify-end gap-1 text-xs text-[#737373]">
-                {selectedUserPresence?.online && (
-                  <PresenceIcon
-                    status={PRESENCE_STATUS.ONLINE}
-                    size="small"
-                  />
-                )}
-
-                {selectedUserPresence?.online
-                  ? "online"
-                  : formatLastSeen(selectedUserLastSeen)}
-              </p>
-            )}
-
-            {isTyping && (
-              <p className="text-right text-xs text-[#737373]">
-                typing...
-              </p>
-            )}
+      {isTouchSelectionMode ? (
+        <div className="aetherion-chat-header mb-4 flex h-[58px] shrink-0 items-center justify-between border-b border-[var(--home-border)] px-2 sm:px-4 md:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={cancelMessageSelection}
+              disabled={isBulkActionRunning}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40"
+              aria-label="Exit message selection"
+              title="Back to chat"
+            >
+              <FiArrowLeft className="text-xl" />
+            </button>
+            <span className="text-base font-semibold tabular-nums text-[var(--home-text)]">
+              {selectedMessageIds.length}
+            </span>
           </div>
 
-          {/* AVATAR */}
-          {selectedUser && (
-            <div className="relative z-0 shrink-0">
-              <Avatar
-                profilePic={selectedUser.profilePic}
-                initials={[
-                  (selectedUser.firstName || "")
-                    .trim()
-                    .charAt(0),
-                  (selectedUser.lastName || "")
-                    .trim()
-                    .charAt(0),
-                ]
-                  .filter(Boolean)
-                  .join("")
-                  .toUpperCase()}
-                alt={`${selectedUser.firstName} ${selectedUser.lastName}`}
-                decoration={selectedUser.avatarDecoration}
-                size="sm"
-                avatarClassName="bg-[#E5E5E5] text-[#FFFFFF] font-bold transition duration-200 group-hover:scale-[1.04]"
-              />
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => selectedMessages.length === 1 && startReply(selectedMessages[0])}
+              disabled={isBulkActionRunning || selectedMessages.length !== 1 || !!selectedMessages[0]?.deletedForEveryone}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-30"
+              aria-label="Reply to selected message"
+              title="Reply"
+            >
+              <FiCornerUpLeft className="text-lg" />
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkStar}
+              disabled={isBulkActionRunning}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-30"
+              aria-label={allSelectedAreStarred ? "Unstar selected messages" : "Star selected messages"}
+              title={allSelectedAreStarred ? "Unstar" : "Star"}
+            >
+              <FiStar className="text-lg" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowBulkDeleteModal(true)}
+              disabled={isBulkActionRunning}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-30"
+              aria-label="Delete selected messages"
+              title="Delete"
+            >
+              <FiTrash2 className="text-lg" />
+            </button>
+            <button
+              type="button"
+              onClick={handleBulkCopy}
+              disabled={isBulkActionRunning || !selectedMessages.some((item) => item.text?.trim())}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-30"
+              aria-label="Copy selected messages"
+              title="Copy"
+            >
+              <FiCopy className="text-lg" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className={`aetherion-chat-header mb-4 flex shrink-0 items-center border-b border-[#E5E5E5] px-2 py-3 sm:mb-5 sm:px-4 ${isMessageSelectionMode ? "hidden md:flex" : ""}`}>
+          {/* BACK */}
+          <button
+            type="button"
+            onClick={leaveChat}
+            className="aetherion-button mr-3 h-9 w-9 shrink-0 text-base md:hidden"
+            aria-label="Back to chats"
+          >
+            <span><FiArrowLeft /></span>
+          </button>
 
-              <div className="absolute -bottom-0.5 -right-0.5 z-20 flex h-4 w-4 items-center justify-center">
-                <PresenceIcon
-                  status={effectivePresenceStatus}
-                  size="small"
-                />
-              </div>
+          {/* CONTACT PROFILE */}
+          <button
+            type="button"
+            onClick={openSelectedUserProfile}
+            disabled={!selectedUser?._id}
+            className="group flex min-w-0 flex-1 items-center justify-end gap-3 rounded-xl px-2 py-1.5 text-right transition disabled:cursor-default disabled:hover:bg-transparent"
+            aria-label={selectedUser ? `View ${selectedUser.firstName} ${selectedUser.lastName}'s profile` : "View contact profile"}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold text-[#171717] transition group-hover:text-[#171717]">
+                {selectedUser ? `${selectedUser.firstName} ${selectedUser.lastName}` : "Chat"}
+              </p>
+              {selectedUser && selectedUser.publicPresenceStatus !== PRESENCE_STATUS.AUTOMATIC ? (
+                <p className="flex items-center justify-end gap-1 text-xs text-[#737373]">
+                  <PresenceIcon status={effectivePresenceStatus} size="small" />
+                  <span>
+                    {effectivePresenceStatus === PRESENCE_STATUS.ONLINE && "Online"}
+                    {effectivePresenceStatus === PRESENCE_STATUS.OFF_PLANET && "Off Planet"}
+                    {effectivePresenceStatus === PRESENCE_STATUS.IDLE && "Idle"}
+                    {effectivePresenceStatus === PRESENCE_STATUS.DND && "DND"}
+                  </span>
+                </p>
+              ) : (
+                <p className="flex items-center justify-end gap-1 text-xs text-[#737373]">
+                  {selectedUserPresence?.online && <PresenceIcon status={PRESENCE_STATUS.ONLINE} size="small" />}
+                  {selectedUserPresence?.online ? "online" : formatLastSeen(selectedUserLastSeen)}
+                </p>
+              )}
+              {isTyping && <p className="text-right text-xs text-[#737373]">typing...</p>}
             </div>
-          )}
-        </button>
-      </div>
+            {selectedUser && (
+              <div className="relative z-0 shrink-0">
+                <Avatar
+                  profilePic={selectedUser.profilePic}
+                  initials={[(selectedUser.firstName || "").trim().charAt(0), (selectedUser.lastName || "").trim().charAt(0)].filter(Boolean).join("").toUpperCase()}
+                  alt={`${selectedUser.firstName} ${selectedUser.lastName}`}
+                  decoration={selectedUser.avatarDecoration}
+                  size="sm"
+                  avatarClassName="bg-[#E5E5E5] text-[#FFFFFF] font-bold transition duration-200 group-hover:scale-[1.04]"
+                />
+                <div className="absolute -bottom-0.5 -right-0.5 z-20 flex h-4 w-4 items-center justify-center">
+                  <PresenceIcon status={effectivePresenceStatus} size="small" />
+                </div>
+              </div>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* CHAT MESSAGES */}
       <div
@@ -2922,7 +2938,7 @@ const Chat = ({ socket }) => {
         </div>
       </div>
 
-      {isMessageSelectionMode && (
+      {isMessageSelectionMode && !isTouchSelectionMode && (
         <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] px-3 py-2.5 shadow-sm">
           <div className="flex min-w-0 items-center gap-2">
             <span className="text-sm font-semibold tabular-nums text-[var(--home-text)]">{selectedMessageIds.length}/20 selected</span>
@@ -2934,6 +2950,53 @@ const Chat = ({ socket }) => {
             <button type="button" onClick={() => handleBulkDelete("me")} disabled={isBulkActionRunning} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/[0.07] disabled:opacity-40" title="Delete selected for me"><FiTrash2 /> <span className="hidden sm:inline">Delete for me</span></button>
             <button type="button" onClick={() => handleBulkDelete("everyone")} disabled={isBulkActionRunning || !canDeleteSelectedForEveryone} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/[0.07] disabled:cursor-not-allowed disabled:opacity-35" title={!canDeleteSelectedForEveryone ? "Select only your own messages to delete for everyone" : "Delete selected for everyone"}><FiTrash2 /> <span className="hidden sm:inline">Everyone</span></button>
             <button type="button" onClick={cancelMessageSelection} disabled={isBulkActionRunning} className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--home-muted)] transition hover:bg-[var(--home-hover)] hover:text-[var(--home-text)] disabled:opacity-40" aria-label="Cancel selection" title="Cancel selection"><FiX /></button>
+          </div>
+        </div>
+      )}
+
+      {showBulkDeleteModal && isTouchSelectionMode && (
+        <div
+          className="fixed inset-0 z-[300] flex items-center justify-center bg-black/45 px-5 py-6 backdrop-blur-[2px]"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowBulkDeleteModal(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-delete-title"
+            className="w-full max-w-[320px] overflow-hidden rounded-2xl border border-[var(--home-border)] bg-[var(--home-surface)] p-4 shadow-[0_24px_80px_rgba(0,0,0,0.28)]"
+          >
+            <div className="mb-3 text-center">
+              <h2 id="bulk-delete-title" className="text-base font-semibold text-[var(--home-text)]">Delete {selectedMessageIds.length} {selectedMessageIds.length === 1 ? "message" : "messages"}?</h2>
+              <p className="mt-1 text-xs text-[var(--home-muted)]">Choose who should no longer see the selected messages.</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => { setShowBulkDeleteModal(false); handleBulkDelete("me"); }}
+                disabled={isBulkActionRunning}
+                className="flex min-h-11 items-center justify-center rounded-xl border border-[var(--home-border)] bg-[var(--home-raised)] px-4 text-sm font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40"
+              >
+                Delete for me
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowBulkDeleteModal(false); handleBulkDelete("everyone"); }}
+                disabled={isBulkActionRunning || !canDeleteSelectedForEveryone}
+                className="flex min-h-11 items-center justify-center rounded-xl border border-[var(--home-border)] bg-[var(--home-raised)] px-4 text-sm font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                Delete for everyone
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowBulkDeleteModal(false)}
+                disabled={isBulkActionRunning}
+                className="flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium text-[var(--home-muted)] transition hover:bg-[var(--home-hover)] disabled:opacity-40"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
