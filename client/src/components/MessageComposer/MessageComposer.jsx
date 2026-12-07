@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FiTrash2, FiX } from "react-icons/fi";
 import VoiceMessagePlayer from "../VoiceMessagePlayer.jsx";
 
@@ -25,6 +25,10 @@ const MessageComposer = ({
   onCancelVoiceDraft,
 }) => {
   const [showAttachmentPanel, setShowAttachmentPanel] = useState(false);
+
+  useEffect(() => {
+    if (voiceRecordingStatus !== "idle") setShowAttachmentPanel(false);
+  }, [voiceRecordingStatus]);
 
   const toggleAttachmentPanel = () => {
     setShowAttachmentPanel((previous) => !previous);
