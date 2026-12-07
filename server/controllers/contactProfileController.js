@@ -265,14 +265,14 @@ export const getContactProfileStarredMessages = async (req, res) => {
 
     const [starred, total] = await Promise.all([
       Message.find(starredFilter)
-        .select("_id chatId sender type text mediaUrl document poll location contact replyTo createdAt starred starredAt")
+        .select("_id chatId sender type text mediaUrl audioDuration document poll location contact replyTo createdAt starred starredAt")
         .populate({
           path: "sender",
           select: "_id firstName lastName profilePic avatarDecoration",
         })
         .populate({
           path: "replyTo",
-          select: "_id text sender type mediaUrl document poll location contact deletedForEveryone deletedFor",
+          select: "_id text sender type mediaUrl audioDuration document poll location contact deletedForEveryone deletedFor",
           populate: {
             path: "sender",
             select: "_id firstName lastName",
