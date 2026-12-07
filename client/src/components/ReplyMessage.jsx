@@ -1,4 +1,4 @@
-import { FiFileText, FiMapPin, FiUser } from "react-icons/fi";
+import { FiFileText, FiMapPin, FiMic, FiUser } from "react-icons/fi";
 import { IoBarChartOutline } from "react-icons/io5";
 
 const ReplyMessage = ({
@@ -35,6 +35,8 @@ const ReplyMessage = ({
 
   const isVideo =
     replyTo.type === "video" && !!replyTo.mediaUrl;
+
+  const isAudio = replyTo.type === "audio" && !!replyTo.mediaUrl;
 
   const isGif =
     replyTo.type === "gif" && !!replyTo.mediaUrl;
@@ -159,6 +161,14 @@ const ReplyMessage = ({
           </div>
         )}
 
+        {/* VOICE MESSAGE */}
+        {isAudio && (
+          <div className="flex items-center gap-2">
+            <FiMic className={`shrink-0 text-sm ${secondaryTextClass}`} />
+            <p className={`text-xs ${secondaryTextClass}`}>Voice message</p>
+          </div>
+        )}
+
         {/* DOCUMENT */}
         {isDocument && (
           <div className="flex items-center gap-2">
@@ -222,6 +232,7 @@ const ReplyMessage = ({
         {/* TEXT */}
         {!isImage &&
           !isVideo &&
+          !isAudio &&
           !isGif &&
           !isDocument &&
           !isPoll &&
