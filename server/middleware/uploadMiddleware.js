@@ -12,11 +12,13 @@ const FILE_TYPES_BY_EXTENSION = {
   ".png": ["image/png"],
   ".webp": ["image/webp"],
   ".gif": ["image/gif"],
-  ".webm": ["video/webm"],
+  ".webm": ["video/webm", "audio/webm"],
   ".mp4": ["video/mp4"],
-  ".ogg": ["video/ogg"],
+  ".ogg": ["video/ogg", "audio/ogg", "application/ogg"],
   ".mov": ["video/quicktime"],
   ".mkv": ["video/x-matroska"],
+  ".m4a": ["audio/mp4"],
+  ".mp3": ["audio/mpeg"],
   ".pdf": ["application/pdf"],
   ".doc": ["application/msword"],
   ".docx": [
@@ -37,6 +39,7 @@ const FILE_TYPES_BY_EXTENSION = {
 
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 const VIDEO_EXTENSIONS = [".webm", ".mp4", ".ogg", ".mov", ".mkv"];
+const AUDIO_EXTENSIONS = [".webm", ".ogg", ".m4a", ".mp3"];
 const DOCUMENT_EXTENSIONS = [
   ".pdf",
   ".doc",
@@ -54,6 +57,7 @@ const MESSAGE_FILE_EXTENSIONS_BY_TYPE = {
   image: IMAGE_EXTENSIONS,
   gif: [".gif"],
   video: VIDEO_EXTENSIONS,
+  audio: AUDIO_EXTENSIONS,
   document: DOCUMENT_EXTENSIONS,
 };
 const SIGNATURE_DETECTORS = [detectPdf, detectCfbf, detectAv];
@@ -64,12 +68,24 @@ const SIGNATURE_FORMATS = {
   ".png": { mime: "image/png", extensions: ["png"] },
   ".webp": { mime: "image/webp", extensions: ["webp"] },
   ".gif": { mime: "image/gif", extensions: ["gif"] },
-  ".webm": { mime: "video/webm", extensions: ["webm"] },
+  ".webm": {
+    mime: "video/webm",
+    extensions: ["webm"],
+    allowedDetectedTypes: ["video/webm", "audio/webm"],
+  },
   ".mp4": { mime: "video/mp4", extensions: ["mp4"] },
   ".ogg": {
     mime: "application/ogg",
-    extensions: ["ogv"],
-    allowedDetectedTypes: ["video/ogg"],
+    extensions: ["ogv", "oga", "ogg"],
+    allowedDetectedTypes: ["video/ogg", "audio/ogg", "application/ogg"],
+  },
+  ".m4a": {
+    mime: "audio/mp4",
+    extensions: ["m4a"],
+  },
+  ".mp3": {
+    mime: "audio/mpeg",
+    extensions: ["mp3"],
   },
   ".mov": { mime: "video/quicktime", extensions: ["mov"] },
   ".mkv": { mime: "video/x-matroska", extensions: ["mkv"] },
