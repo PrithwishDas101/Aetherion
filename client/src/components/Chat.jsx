@@ -1701,6 +1701,7 @@ const Chat = ({ socket }) => {
 
       recorder.start(250);
     } catch (error) {
+      if (requestId !== voiceRequestIdRef.current) return;
       voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
       voiceStreamRef.current = null;
       voiceRecorderRef.current = null;
