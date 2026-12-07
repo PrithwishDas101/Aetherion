@@ -5,6 +5,7 @@ import {
   IoCheckmark,
   IoCheckmarkDone,
   IoImageOutline,
+  IoMicOutline,
   IoSearch,
   IoVideocamOutline,
   IoDocumentTextOutline,
@@ -363,6 +364,11 @@ function UserList({ searchKey, socket }) {
                             <span className="truncate">
                               {lastMessageText || "Photo"}
                             </span>
+                          </>
+                        ) : lastMessageType === "audio" ? (
+                          <>
+                            <IoMicOutline className="shrink-0 text-sm" />
+                            <span className="truncate">Voice message</span>
                           </>
                         ) : lastMessageType === "video" ? (
                           <>
