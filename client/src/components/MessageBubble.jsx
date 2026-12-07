@@ -18,6 +18,7 @@ import MediaUploadIndicator from "./MediaUploadIndicator.jsx";
 import PollMessage from "./Poll/PollMessage.jsx";
 import LocationMessage from "./Location/LocationMessage.jsx";
 import ContactMessage from "./Contacts/ContactMessage.jsx";
+import VoiceMessagePlayer from "./VoiceMessagePlayer.jsx";
 
 import useSwipeToReply from "../Hooks/useSwipeToReply.js";
 import MessageActions from "./MessageActions.jsx";
@@ -279,6 +280,7 @@ const MessageBubble = ({
   const isGif = message.type === "gif" && !!message.mediaUrl;
   const isImage = message.type === "image" && !!message.mediaUrl;
   const isVideo = message.type === "video" && !!message.mediaUrl;
+  const isAudio = message.type === "audio" && !!message.mediaUrl;
   const isDocument = message.type === "document" && !!message.mediaUrl;
   const isPoll = message.type === "poll" && !!message.poll;
   const isLocation = message.type === "location" && !!message.location;
@@ -453,6 +455,7 @@ const MessageBubble = ({
       >
         <div
           className={`group/message relative w-fit max-w-full break-words ${isMedia ||
+            isAudio ||
             isPoll ||
             isLocation || 
             isContact
@@ -480,6 +483,22 @@ const MessageBubble = ({
               Message deleted for everyone
             </p>
           )}
+
+          {/* VOICE MESSAGE */}
+          {!message.deletedForEveryone && isAudio ? (
+            <div className="relative">
+              <VoiceMessagePlayer
+                src={message.mediaUrl}
+                audioDuration={message.audioDuration}
+                isMyMessage={isMyMessage}
+              />
+              {message.isUploading ? (
+                <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
+                  <MediaUploadIndicator />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* DOCUMENT MESSAGE */}
           {!message.deletedForEveryone && isDocument ? (
@@ -688,6 +707,7 @@ const MessageBubble = ({
 
           {/* TEXT MESSAGE */}
           {!message.deletedForEveryone && !isMedia &&
+            !isAudio &&
             !isDocument &&
             !isPoll &&
             !isLocation &&
@@ -759,6 +779,7 @@ const MessageBubble = ({
           <div
             className={`flex items-center justify-end gap-1 text-[10px] leading-none 
               ${isMedia ||
+                isAudio ||
                 isPoll ||
                 isLocation ||
                 isContact
