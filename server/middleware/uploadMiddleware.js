@@ -282,7 +282,7 @@ export const profileBannerUpload = createUpload({
 });
 
 export const messageUpload = createUpload({
-  fields: 4,
+  fields: 5,
   fieldSize: 1024 * 1024,
   allowedExtensions: MESSAGE_EXTENSIONS,
 });
