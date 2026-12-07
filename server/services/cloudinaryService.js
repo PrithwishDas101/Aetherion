@@ -71,6 +71,28 @@ export const uploadVideo = (buffer, folder = "aetherion/chat-videos") => {
   });
 };
 
+export const uploadAudio = (buffer, folder = "aetherion/chat-audio") => {
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder,
+        // Cloudinary stores audio assets under the video resource type.
+        resource_type: "video",
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve(result);
+      },
+    );
+
+    uploadStream.end(buffer);
+  });
+};
+
 export const uploadGif = (buffer, folder = "aetherion/chat-gifs") => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
