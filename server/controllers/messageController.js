@@ -8,6 +8,7 @@ import {
   uploadImage,
   uploadGif,
   uploadVideo,
+  uploadAudio,
   uploadDocument,
 } from "../services/cloudinaryService.js";
 import {
@@ -31,6 +32,7 @@ export const sendMessage = async (req, res) => {
       replyTo,
       location,
       contact,
+      audioDuration,
     } = req.body;
 
     const uploadedFile = req.file;
@@ -60,6 +62,16 @@ export const sendMessage = async (req, res) => {
         success: false,
         message: "GIF file or GIF URL is required.",
       });
+    }
+
+    if (type === "audio") {
+      const duration = Number(audioDuration);
+      if (!uploadedFile || !Number.isFinite(duration) || duration <= 0 || duration > 300) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid voice recording up to 5 minutes is required.",
+        });
+      }
     }
 
     // LOCATION
@@ -274,6 +286,22 @@ export const sendMessage = async (req, res) => {
       logSafeDiagnostic("Message media upload completed", { chatId, type });
     }
 
+    // AUDIO / VOICE NOTE
+    if (type === "audio") {
+      logSafeDiagnostic("Voice note upload started", { chatId, type });
+
+      const uploadResult = await uploadAudio(
+        uploadedFile.buffer,
+        "aetherion/chat-audio",
+      );
+
+      finalMediaUrl = uploadResult.secure_url;
+      uploadedMediaPublicId = uploadResult.public_id;
+      uploadedMediaResourceType = "video";
+
+      logSafeDiagnostic("Voice note upload completed", { chatId, type });
+    }
+
     // DOCUMENT
     if (type === "document") {
       if (!uploadedFile) {
@@ -317,6 +345,7 @@ export const sendMessage = async (req, res) => {
           type,
           text: text?.trim() || "",
           mediaUrl: finalMediaUrl,
+          audioDuration: type === "audio" ? Math.round(Number(audioDuration)) : 0,
 
           document:
             type === "document" && uploadedFile
@@ -392,7 +421,7 @@ export const sendMessage = async (req, res) => {
 
     await savedMessage.populate({
       path: "replyTo",
-      select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+      select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
     });
 
     await updatedChat.populate("members");
@@ -446,7 +475,7 @@ export const getAllMessages = async (req, res) => {
     })
       .populate({
         path: "replyTo",
-        select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+        select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
       })
       .populate({
         path: "poll",
@@ -498,7 +527,7 @@ export const editMessage = async (req, res) => {
     await message.save();
     await message.populate({
       path: "replyTo",
-      select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+      select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
     });
     return res.status(200).json({ success: true, message: "Message updated.", data: message });
   } catch (error) {
@@ -539,6 +568,7 @@ export const deleteMessage = async (req, res) => {
       message.deletedAt = new Date();
       message.text = "";
       message.mediaUrl = null;
+      message.audioDuration = 0;
       message.document = undefined;
       message.location = undefined;
       message.contact = undefined;
@@ -552,7 +582,7 @@ export const deleteMessage = async (req, res) => {
     await message.save();
     await message.populate({
       path: "replyTo",
-      select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+      select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
     });
     return res.status(200).json({
       success: true,
@@ -599,7 +629,7 @@ export const toggleMessageStar = async (req, res) => {
 
     await message.populate({
       path: "replyTo",
-      select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+      select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
     });
 
     return res.status(200).json({
@@ -643,7 +673,7 @@ export const reactToMessage = async (req, res) => {
     await message.save();
     await message.populate({
       path: "replyTo",
-      select: "text sender type mediaUrl document poll location contact deletedForEveryone editedAt deletedFor",
+      select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
     });
     return res.status(200).json({ success: true, message: "Reaction updated.", data: message });
   } catch (error) {
