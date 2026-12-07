@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FiMic, FiTrash2, FiX } from "react-icons/fi";
+import { FiTrash2, FiX } from "react-icons/fi";
 import VoiceMessagePlayer from "../VoiceMessagePlayer.jsx";
 
 import MessageAttachmentButton from "./MessageAttachmentButton.jsx";
