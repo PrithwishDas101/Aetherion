@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { FiArrowLeft, FiCopy, FiCornerUpLeft, FiSmile, FiStar, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiCopy, FiCornerUpLeft, FiMic, FiSmile, FiSquare, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { MdKeyboard } from "react-icons/md";
 import { FaPaperPlane } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -117,6 +117,10 @@ const Chat = ({ socket }) => {
   const [allMessages, setAllMessages] = useState([]);
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [voiceRecordingStatus, setVoiceRecordingStatus] = useState("idle");
+  const [voiceRecordingSeconds, setVoiceRecordingSeconds] = useState(0);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState(null);
+  const [voicePreviewBlob, setVoicePreviewBlob] = useState(null);
   const [replyingTo, setReplyingTo] = useState(null);
   const [showMediaPicker, setShowMediaPicker] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -144,6 +148,43 @@ const Chat = ({ socket }) => {
 
   const messageRefs = useRef({});
   const temporaryMediaUrlsRef = useRef(new Set());
+  const voiceRecorderRef = useRef(null);
+  const voiceStreamRef = useRef(null);
+  const voiceChunksRef = useRef([]);
+  const voiceRecordingStartedAtRef = useRef(0);
+  const voiceDiscardOnStopRef = useRef(false);
+  const voicePreviewUrlRef = useRef(null);
+  const voiceRequestIdRef = useRef(0);
+
+  const stopVoiceResources = useCallback(() => {
+    voiceRequestIdRef.current += 1;
+    const recorder = voiceRecorderRef.current;
+    if (recorder) {
+      recorder.onstop = null;
+      recorder.onerror = null;
+      if (recorder.state !== "inactive") {
+        try { recorder.stop(); } catch { /* The recorder may already be stopping. */ }
+      }
+    }
+    voiceRecorderRef.current = null;
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+    voiceStreamRef.current = null;
+    voiceChunksRef.current = [];
+    voiceRecordingStartedAtRef.current = 0;
+    voiceDiscardOnStopRef.current = false;
+    if (voicePreviewUrlRef.current) {
+      URL.revokeObjectURL(voicePreviewUrlRef.current);
+      voicePreviewUrlRef.current = null;
+    }
+  }, []);
+
+  const resetVoiceDraft = useCallback(() => {
+    stopVoiceResources();
+    setVoiceRecordingStatus("idle");
+    setVoiceRecordingSeconds(0);
+    setVoicePreviewUrl(null);
+    setVoicePreviewBlob(null);
+  }, [stopVoiceResources]);
 
   const createTemporaryMediaUrl = (file) => {
     const url = URL.createObjectURL(file);
@@ -170,13 +211,14 @@ const Chat = ({ socket }) => {
 
   useEffect(
     () => () => {
+      stopVoiceResources();
       for (const url of temporaryMediaUrlsRef.current) {
         URL.revokeObjectURL(url);
       }
 
       temporaryMediaUrlsRef.current.clear();
     },
-    [],
+    [stopVoiceResources],
   );
 
   // SCROLL STATE
@@ -199,7 +241,8 @@ const Chat = ({ socket }) => {
     setIsTouchSelectionMode(false);
     setShowBulkDeleteModal(false);
     setSelectedMessageIds([]);
-  }, [selectedChat?._id]);
+    resetVoiceDraft();
+  }, [selectedChat?._id, resetVoiceDraft]);
 
   useEffect(() => {
     if (!isMessageSelectionMode) return undefined;
@@ -1554,6 +1597,153 @@ const Chat = ({ socket }) => {
     dispatch(setAllChats(updatedChats));
   };
 
+  const startVoiceRecording = async () => {
+    if (!selectedChat?._id || message.trim() || isSending) return;
+
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      toast.error("Voice recording is not supported in this browser.");
+      return;
+    }
+
+    const chatIdAtStart = String(selectedChat._id);
+    const requestId = ++voiceRequestIdRef.current;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+
+      if (
+        requestId !== voiceRequestIdRef.current ||
+        String(selectedChat?._id) !== chatIdAtStart
+      ) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      const supportedMimeTypes = [
+        "audio/webm;codecs=opus",
+        "audio/ogg;codecs=opus",
+        "audio/mp4",
+      ];
+      const mimeType = supportedMimeTypes.find((candidate) =>
+        MediaRecorder.isTypeSupported?.(candidate),
+      );
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      voiceStreamRef.current = stream;
+      voiceRecorderRef.current = recorder;
+      voiceChunksRef.current = [];
+      voiceDiscardOnStopRef.current = false;
+      voiceRecordingStartedAtRef.current = Date.now();
+      setVoiceRecordingSeconds(0);
+      setVoicePreviewBlob(null);
+      setVoicePreviewUrl(null);
+      setVoiceRecordingStatus("recording");
+      setShowMediaPicker(false);
+
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size > 0) voiceChunksRef.current.push(event.data);
+      };
+
+      recorder.onerror = () => {
+        resetVoiceDraft();
+        toast.error("The microphone recording failed. Please try again.");
+      };
+
+      recorder.onstop = () => {
+        const elapsedSeconds = Math.min(
+          300,
+          Math.max(1, Math.round((Date.now() - voiceRecordingStartedAtRef.current) / 1000)),
+        );
+        const recordedChunks = voiceChunksRef.current;
+        const recordedType =
+          recorder.mimeType ||
+          recordedChunks.find((chunk) => chunk.type)?.type ||
+          "audio/webm";
+        const blob = new Blob(recordedChunks, { type: recordedType });
+
+        voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+        voiceStreamRef.current = null;
+        voiceRecorderRef.current = null;
+        voiceChunksRef.current = [];
+        voiceRecordingStartedAtRef.current = 0;
+
+        if (voiceDiscardOnStopRef.current) {
+          voiceDiscardOnStopRef.current = false;
+          return;
+        }
+
+        if (!blob.size) {
+          setVoiceRecordingStatus("idle");
+          setVoiceRecordingSeconds(0);
+          toast.error("No audio was captured. Check your microphone and try again.");
+          return;
+        }
+
+        const previewUrl = URL.createObjectURL(blob);
+        voicePreviewUrlRef.current = previewUrl;
+        setVoicePreviewBlob(blob);
+        setVoicePreviewUrl(previewUrl);
+        setVoiceRecordingSeconds(elapsedSeconds);
+        setVoiceRecordingStatus("preview");
+      };
+
+      recorder.start(250);
+    } catch (error) {
+      voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+      voiceStreamRef.current = null;
+      voiceRecorderRef.current = null;
+      voiceRecordingStartedAtRef.current = 0;
+      setVoiceRecordingStatus("idle");
+      setVoiceRecordingSeconds(0);
+      logSafeClientError("Start voice recording", error);
+      toast.error(
+        error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError"
+          ? "Allow microphone access to record a voice message."
+          : "Unable to start the microphone. Please try again.",
+      );
+    }
+  };
+
+  const stopVoiceRecording = useCallback(() => {
+    const recorder = voiceRecorderRef.current;
+    if (!recorder || recorder.state !== "recording") return;
+
+    setVoiceRecordingStatus("processing");
+    try {
+      recorder.stop();
+    } catch (error) {
+      logSafeClientError("Stop voice recording", error);
+      resetVoiceDraft();
+      toast.error("Unable to finish the voice recording.");
+    }
+  }, [resetVoiceDraft]);
+
+  useEffect(() => {
+    if (voiceRecordingStatus !== "recording") return undefined;
+
+    const timer = window.setInterval(() => {
+      const elapsed = Math.floor(
+        (Date.now() - voiceRecordingStartedAtRef.current) / 1000,
+      );
+      setVoiceRecordingSeconds(Math.min(300, Math.max(0, elapsed)));
+      if (elapsed >= 300) stopVoiceRecording();
+    }, 250);
+
+    return () => window.clearInterval(timer);
+  }, [voiceRecordingStatus, stopVoiceRecording]);
+
   // SEND TEXT MESSAGE
   const sendMessage = async () => {
     const messageText = message.trim();
@@ -1655,6 +1845,108 @@ const Chat = ({ socket }) => {
       toast.error(
         error?.response?.data?.message || "Unable to send message.",
       );
+    }
+  };
+
+  // SEND VOICE MESSAGE
+  const sendVoiceMessage = async () => {
+    if (!voicePreviewBlob || !selectedChat?._id || isSending) return;
+
+    const chatId = selectedChat._id;
+    const duration = Math.min(300, Math.max(1, Number(voiceRecordingSeconds) || 1));
+    const temporaryMessageId = `temp-audio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const localPreviewUrl = createTemporaryMediaUrl(voicePreviewBlob);
+    const temporaryMessage = {
+      _id: temporaryMessageId,
+      chatId,
+      sender: user._id,
+      type: "audio",
+      text: "",
+      mediaUrl: localPreviewUrl,
+      audioDuration: duration,
+      replyTo: replyingTo || null,
+      read: false,
+      createdAt: new Date().toISOString(),
+      isUploading: true,
+    };
+
+    isNearBottomRef.current = true;
+    setNewMessagesState(0, null);
+    setAllMessages((previousMessages) => [...previousMessages, temporaryMessage]);
+    setIsSending(true);
+
+    try {
+      const mimeType = (voicePreviewBlob.type || "audio/webm")
+        .split(";", 1)[0]
+        .trim()
+        .toLowerCase();
+      const extension = mimeType.includes("ogg")
+        ? ".ogg"
+        : mimeType.includes("mp4")
+          ? ".m4a"
+          : mimeType.includes("mpeg")
+            ? ".mp3"
+            : ".webm";
+      const uploadBlob = voicePreviewBlob.type
+        ? voicePreviewBlob
+        : new Blob([voicePreviewBlob], { type: "audio/webm" });
+
+      const formData = new FormData();
+      formData.append("chatId", chatId);
+      formData.append("type", "audio");
+      formData.append("text", "");
+      formData.append("audioDuration", String(duration));
+      formData.append(
+        "media",
+        uploadBlob,
+        `aetherion-voice-${Date.now()}${extension}`,
+      );
+      formData.append("replyTo", replyingTo?._id || "");
+
+      const response = await createMediaMessage(formData);
+      if (!response?.success || !response?.data) {
+        setAllMessages((previousMessages) =>
+          previousMessages.filter(
+            (currentMessage) =>
+              String(currentMessage._id) !== String(temporaryMessageId),
+          ),
+        );
+        toast.error(response?.message || "Unable to send voice message.");
+        return;
+      }
+
+      setAllMessages((previousMessages) =>
+        previousMessages.map((currentMessage) =>
+          String(currentMessage._id) === String(temporaryMessageId)
+            ? response.data
+            : currentMessage,
+        ),
+      );
+
+      emitSendMessage(socket, {
+        message: response.data,
+        chat: response.chat,
+        members: selectedChat.members.map((member) => String(member._id)),
+      });
+
+      if (response.chat) updateChatInRedux(response.chat);
+
+      setReplyingTo(null);
+      resetVoiceDraft();
+      setNewMessagesState(0, null);
+    } catch (error) {
+      logSafeClientError("Send voice message", error);
+      setAllMessages((previousMessages) =>
+        previousMessages.filter(
+          (currentMessage) =>
+            String(currentMessage._id) !== String(temporaryMessageId),
+        ),
+      );
+      toast.error(
+        error?.response?.data?.message || "Unable to send voice message.",
+      );
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -3132,6 +3424,11 @@ const Chat = ({ socket }) => {
               onPoll={openPoll}
               onLocation={openLocation}
               onContact={openContacts}
+              voiceRecordingStatus={voiceRecordingStatus}
+              voiceRecordingSeconds={voiceRecordingSeconds}
+              voicePreviewUrl={voicePreviewUrl}
+              isVoiceUploading={isSending && voiceRecordingStatus === "preview"}
+              onCancelVoiceDraft={resetVoiceDraft}
             />
 
             {/* CAMERA */}
@@ -3204,16 +3501,59 @@ const Chat = ({ socket }) => {
               />
             ) : null}
 
-            {/* SEND */}
-            <button
-              type="button"
-              onClick={sendMessage}
-              disabled={!message.trim()}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label="Send message"
-            >
-              <FaPaperPlane className="ml-0.5 text-xl" />
-            </button>
+            {/* SEND TEXT OR RECORD / SEND VOICE */}
+            {message.trim() ? (
+              <button
+                type="button"
+                onClick={sendMessage}
+                disabled={isSending}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Send message"
+              >
+                <FaPaperPlane className="ml-0.5 text-xl" />
+              </button>
+            ) : voiceRecordingStatus === "idle" ? (
+              <button
+                type="button"
+                onClick={startVoiceRecording}
+                disabled={isSending}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Record voice message"
+                title="Record voice message"
+              >
+                <FiMic className="text-xl" />
+              </button>
+            ) : voiceRecordingStatus === "recording" ? (
+              <button
+                type="button"
+                onClick={stopVoiceRecording}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700 active:scale-95"
+                aria-label="Stop voice recording"
+                title="Stop recording"
+              >
+                <FiSquare className="text-lg" />
+              </button>
+            ) : voiceRecordingStatus === "processing" ? (
+              <button
+                type="button"
+                disabled
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white opacity-50"
+                aria-label="Preparing voice message"
+              >
+                <FiSquare className="animate-pulse text-lg" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={sendVoiceMessage}
+                disabled={isSending || !voicePreviewBlob}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label={isSending ? "Sending voice message" : "Send voice message"}
+                title="Send voice message"
+              >
+                <FaPaperPlane className="ml-0.5 text-xl" />
+              </button>
+            )}
           </div>
 
           {/* MEDIA PICKER */}
