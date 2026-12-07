@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState } from "react";
+import { FiPause, FiPlay } from "react-icons/fi";
+
+const formatTime = (value) => {
+  const totalSeconds = Math.max(0, Math.floor(Number(value) || 0));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+};
+
+const VoiceMessagePlayer = ({
+  src,
+  audioDuration = 0,
+  isMyMessage = false,
+  className = "",
+}) => {
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [mediaDuration, setMediaDuration] = useState(0);
+
+  const totalDuration =
+    Number.isFinite(mediaDuration) && mediaDuration > 0
+      ? mediaDuration
+      : Number(audioDuration) || 0;
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setMediaDuration(0);
+  }, [src]);
+
+  const togglePlayback = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (audio.paused) {
+      try {
+        await audio.play();
+        setIsPlaying(true);
+      } catch {
+        setIsPlaying(false);
+      }
+      return;
+    }
+
+    audio.pause();
+    setIsPlaying(false);
+  };
+
+  const handleSeek = (event) => {
+    const audio = audioRef.current;
+    if (!audio || !totalDuration) return;
+
+    const nextTime = Number(event.target.value);
+    audio.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
+  const trackClass = isMyMessage
+    ? "bg-white/20 accent-white"
+    : "bg-black/10 accent-[#171717]";
+  const mutedTextClass = isMyMessage ? "text-white/60" : "text-[#737373]";
+
+  return (
+    <div
+      className={`flex w-full min-w-0 max-w-[min(76vw,340px)] items-center gap-3 rounded-xl px-3 py-2.5 ${isMyMessage
+        ? "bg-[#171717] text-white"
+        : "border border-[#E5E5E5] bg-white text-[#171717]"
+      } ${className}`}
+    >
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        className="hidden"
+        onLoadedMetadata={(event) => {
+          const duration = event.currentTarget.duration;
+          if (Number.isFinite(duration)) setMediaDuration(duration);
+        }}
+        onDurationChange={(event) => {
+          const duration = event.currentTarget.duration;
+          if (Number.isFinite(duration)) setMediaDuration(duration);
+        }}
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onEnded={() => {
+          setIsPlaying(false);
+          setCurrentTime(0);
+          if (audioRef.current) audioRef.current.currentTime = 0;
+        }}
+        onPause={() => setIsPlaying(false)}
+        onPlay={() => setIsPlaying(true)}
+      />
+
+      <button
+        type="button"
+        onClick={togglePlayback}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${isMyMessage
+          ? "bg-white text-[#171717] hover:bg-white/85"
+          : "bg-[#171717] text-white hover:bg-[#333333]"
+        }`}
+        aria-label={isPlaying ? "Pause voice message" : "Play voice message"}
+      >
+        {isPlaying ? <FiPause className="text-base" /> : <FiPlay className="ml-0.5 text-base" />}
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <input
+          type="range"
+          min="0"
+          max={Math.max(totalDuration, 1)}
+          step="0.05"
+          value={Math.min(currentTime, Math.max(totalDuration, 1))}
+          onChange={handleSeek}
+          disabled={!totalDuration}
+          aria-label="Voice message playback position"
+          className={`block h-1.5 w-full cursor-pointer disabled:cursor-default ${trackClass}`}
+        />
+        <div className={`mt-1.5 flex items-center justify-between text-[10px] tabular-nums ${mutedTextClass}`}>
+          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(totalDuration)}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default VoiceMessagePlayer;
