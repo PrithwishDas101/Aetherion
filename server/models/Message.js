@@ -21,6 +21,7 @@ const messageSchema = new mongoose.Schema(
         "gif",
         "image",
         "video",
+        "audio",
         "document",
         "poll",
         "location",
@@ -39,6 +40,13 @@ const messageSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: null,
+    },
+
+    audioDuration: {
+      type: Number,
+      min: 0,
+      max: 300,
+      default: 0,
     },
 
     document: {
