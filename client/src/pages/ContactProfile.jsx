@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import toast from "react-hot-toast";
-import { FiStar } from "react-icons/fi";
+import { FiMic, FiStar } from "react-icons/fi";
 import { logSafeClientError } from "../utils/safeLogging.js";
 import {
     IoArrowBack,
@@ -1321,7 +1321,7 @@ const ContactProfile = () => {
                                     <FiStar className="text-3xl text-[#454c45]" />
                                     <p className="mt-3 text-sm text-[#858d84]">No starred messages yet.</p>
                                     <p className="mt-1 max-w-xs text-xs text-[#626960]">
-                                        Star a message, photo, GIF or video from the chat to keep it here.
+                                        Star messages, voice notes, photos, GIFs or videos to keep them here.
                                     </p>
                                 </div>
                             ) : (
@@ -1356,7 +1356,8 @@ const ContactProfile = () => {
                                                 reply?.type === "document" ? reply?.document?.name || "Document" :
                                                 reply?.type === "poll" ? "Poll" :
                                                 reply?.type === "location" ? "Location" :
-                                                reply?.type === "contact" ? "Contact" : ""
+                                                reply?.type === "contact" ? "Contact" :
+                                                reply?.type === "audio" ? "Voice message" : ""
                                             );
                                         const itemPreview = item.text?.trim() || (
                                             item.type === "image" ? "Photo" :
@@ -1365,7 +1366,8 @@ const ContactProfile = () => {
                                             item.type === "document" ? item.document?.name || "Document" :
                                             item.type === "poll" ? "Poll" :
                                             item.type === "location" ? "Location" :
-                                            item.type === "contact" ? "Contact" : "Message"
+                                            item.type === "contact" ? "Contact" :
+                                            item.type === "audio" ? "Voice message" : "Message"
                                         );
                                         const createdLabel = item.createdAt
                                             ? new Date(item.createdAt).toLocaleString(undefined, {
@@ -1393,6 +1395,8 @@ const ContactProfile = () => {
                                                             <video src={item.mediaUrl} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                                                             <IoPlay className="absolute text-xl text-white drop-shadow" />
                                                         </>
+                                                    ) : item.type === "audio" ? (
+                                                        <FiMic className="text-lg text-[#d8f45a]" />
                                                     ) : (
                                                         <FiStar className="text-lg text-[#d8f45a]" />
                                                     )}
