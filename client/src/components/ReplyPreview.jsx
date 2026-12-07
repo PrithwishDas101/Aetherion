@@ -3,6 +3,7 @@ import {
   IoClose,
   IoImageOutline,
   IoLocationOutline,
+  IoMicOutline,
   IoVideocamOutline,
   IoDocumentTextOutline,
   IoPersonOutline,
@@ -31,6 +32,8 @@ const ReplyPreview = ({
   const isVideo =
     message.type === "video" && !!message.mediaUrl;
 
+  const isAudio = message.type === "audio" && !!message.mediaUrl;
+
   const isDocument =
     message.type === "document";
 
@@ -49,9 +52,11 @@ const ReplyPreview = ({
     message.contact?.email ||
     "Contact";
 
-  const previewText = isGif
-    ? "GIF"
-    : isVideo
+  const previewText = isAudio
+    ? "Voice message"
+    : isGif
+      ? "GIF"
+      : isVideo
       ? message.text?.trim() || "Video"
       : isImage
         ? message.text?.trim() || "Image"
@@ -84,6 +89,8 @@ const ReplyPreview = ({
             <IoImageOutline className="shrink-0 text-sm" />
           ) : isVideo ? (
             <IoVideocamOutline className="shrink-0 text-sm" />
+          ) : isAudio ? (
+            <IoMicOutline className="shrink-0 text-sm" />
           ) : isDocument ? (
             <IoDocumentTextOutline className="shrink-0 text-sm" />
           ) : isPoll ? (
