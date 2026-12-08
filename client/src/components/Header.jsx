@@ -226,16 +226,16 @@ function Header() {
 
   return (
     <>
-      <header className="relative z-10 flex w-full flex-wrap items-center justify-between border-b border-[#E5E5E5] px-5 py-3 sm:px-8">
+      <header className="aetherion-topbar relative z-20 flex w-full shrink-0 items-center justify-between border-b border-[#E5E5E5] px-4 py-3 sm:px-7 lg:px-9">
         {/* App logo */}
-        <div className="flex items-center">
+        <div className="aetherion-brand flex items-center">
           <img
             src="/favicon.png"
             alt="Aetherion logo"
-            className="mr-3 h-10 w-10 object-contain"
+            className="aetherion-brand-mark mr-3 h-10 w-10 object-contain transition-transform duration-300"
           />
 
-          <span className="text-xl font-bold text-[#171717] sm:text-2xl">
+          <span className="aetherion-brand-name text-[19px] font-semibold tracking-[-0.045em] text-[#171717] sm:text-[21px]">
             Aetherion
           </span>
         </div>
@@ -246,7 +246,7 @@ function Header() {
           className="relative flex items-center gap-[5px]"
         >
           {/* User name — desktop only */}
-          <div className="mr-4 hidden font-bold text-[#404040] sm:block">
+          <div className="aetherion-profile-name mr-3 hidden text-[13px] font-medium text-[#404040] sm:block">
             {user?.firstName} {user?.lastName}
           </div>
 
@@ -257,7 +257,7 @@ function Header() {
               dismissProfileHint();
               setShowProfileMenu((prev) => !prev);
             }}
-            className={`relative cursor-pointer transition active:scale-95 ${showProfileHint
+            className={`aetherion-profile-trigger relative cursor-pointer rounded-full transition active:scale-95 ${showProfileHint
               ? "z-[60] ring-4 ring-[#171717]/40 shadow-[0_0_25px_rgba(0,0,0,0.6)]"
               : ""
               }`}
