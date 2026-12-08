@@ -3092,7 +3092,7 @@ const Chat = ({ socket }) => {
             type="button"
             onClick={openSelectedUserProfile}
             disabled={!selectedUser?._id}
-            className="group flex min-w-0 flex-1 items-center justify-end gap-3 rounded-xl px-2 py-1.5 text-right transition disabled:cursor-default disabled:hover:bg-transparent"
+            className="aetherion-chat-contact group flex min-w-0 flex-1 items-center justify-start gap-3 rounded-xl px-2 py-1.5 text-left transition disabled:cursor-default disabled:hover:bg-transparent"
             aria-label={selectedUser ? `View ${selectedUser.firstName} ${selectedUser.lastName}'s profile` : "View contact profile"}
           >
             <div className="min-w-0 flex-1">
@@ -3100,7 +3100,7 @@ const Chat = ({ socket }) => {
                 {selectedUser ? `${selectedUser.firstName} ${selectedUser.lastName}` : "Chat"}
               </p>
               {selectedUser && selectedUser.publicPresenceStatus !== PRESENCE_STATUS.AUTOMATIC ? (
-                <p className="flex items-center justify-end gap-1 text-xs text-[#737373]">
+                <p className="flex items-center justify-start gap-1 text-xs text-[#737373]">
                   <PresenceIcon status={effectivePresenceStatus} size="small" />
                   <span>
                     {effectivePresenceStatus === PRESENCE_STATUS.ONLINE && "Online"}
@@ -3115,7 +3115,7 @@ const Chat = ({ socket }) => {
                   {selectedUserPresence?.online ? "online" : formatLastSeen(selectedUserLastSeen)}
                 </p>
               )}
-              {isTyping && <p className="text-right text-xs text-[#737373]">typing...</p>}
+              {isTyping && <p className="text-left text-xs text-[#737373]">typing...</p>}
             </div>
             {selectedUser && (
               <div className="relative z-0 shrink-0">
