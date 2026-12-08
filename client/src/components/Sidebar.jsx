@@ -20,8 +20,17 @@ const Sidebar = ({
 
   return (
     <div className="flex h-full w-full min-w-0 flex-col overflow-hidden">
+      {/* SIDEBAR HEADING */}
+      <div className="aetherion-sidebar-heading flex shrink-0 items-center justify-between px-4 pb-3 pt-3 sm:px-5 sm:pt-4">
+        <div>
+          <h1 className="text-[17px] font-semibold tracking-[-0.035em] text-[var(--home-text)]">Messages</h1>
+          <p className="mt-0.5 text-[11px] text-[var(--home-muted)]">Your conversations</p>
+        </div>
+        <span className="aetherion-chat-count rounded-full border border-[var(--home-border)] bg-[var(--home-raised)] px-2.5 py-1 text-[10px] font-semibold tabular-nums text-[var(--home-muted)]">{allChats?.length || 0}</span>
+      </div>
+
       {/* SEARCH */}
-      <div className="shrink-0">
+      <div className="shrink-0 px-3 sm:px-4">
         <Search
           searchKey={searchKey}
           setSearchKey={setSearchKey}
