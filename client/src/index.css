@@ -3605,12 +3605,10 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-list {
 }
 .aetherion-home .aetherion-sidebar-heading {
   padding-top: 1.15rem;
+  border-bottom: 1px solid var(--home-divider);
 }
 .aetherion-home .aetherion-chat-list .aetherion-user-row:last-child {
   margin-bottom: 8px;
-}
-.aetherion-home .aetherion-chat-list > div > div:first-child {
-  border-bottom: 1px solid var(--home-divider);
 }
 @media (max-width: 767px) {
   .aetherion-home .aetherion-chat-list {
