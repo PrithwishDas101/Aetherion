@@ -12,7 +12,7 @@ const Search = ({
       <input
         ref={searchInputRef}
         type="text"
-        placeholder="Search users..."
+        placeholder="Search people..."
         value={searchKey}
         onChange={(e) => setSearchKey(e.target.value)}
         className={`h-10 w-full rounded-full border border-[#E5E5E5] bg-[#FFFFFF] py-2 pl-5 pr-12 text-sm text-[#171717] outline-none placeholder:text-[#737373] transition-all duration-300 focus:border-[#171717]/60 ${
