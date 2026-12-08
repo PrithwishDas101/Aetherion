@@ -3518,7 +3518,7 @@ const Chat = ({ socket }) => {
                 type="button"
                 onClick={startVoiceRecording}
                 disabled={isSending}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="aetherion-voice-action aetherion-voice-record flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label="Record voice message"
                 title="Record voice message"
               >
@@ -3528,7 +3528,7 @@ const Chat = ({ socket }) => {
               <button
                 type="button"
                 onClick={stopVoiceRecording}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700 active:scale-95"
+                className="aetherion-voice-action aetherion-voice-stop flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700 active:scale-95"
                 aria-label="Stop voice recording"
                 title="Stop recording"
               >
@@ -3538,7 +3538,7 @@ const Chat = ({ socket }) => {
               <button
                 type="button"
                 disabled
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white opacity-50"
+                className="aetherion-voice-action aetherion-voice-processing flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white opacity-50"
                 aria-label="Preparing voice message"
               >
                 <FiSquare className="animate-pulse text-lg" />
@@ -3548,7 +3548,7 @@ const Chat = ({ socket }) => {
                 type="button"
                 onClick={sendVoiceMessage}
                 disabled={isSending || !voicePreviewBlob}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="aetherion-voice-action aetherion-voice-send flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[#FFFFFF] transition hover:bg-[#333333] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label={isSending ? "Sending voice message" : "Send voice message"}
                 title="Send voice message"
               >
