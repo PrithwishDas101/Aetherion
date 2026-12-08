@@ -61,10 +61,7 @@ const VoiceMessagePlayer = ({
 
   return (
     <div
-      className={`flex w-full min-w-0 max-w-[min(76vw,340px)] items-center gap-3 rounded-xl px-3 py-2.5 ${isMyMessage
-        ? "bg-[#171717] text-white"
-        : "border border-[#E5E5E5] bg-white text-[#171717]"
-      } ${className}`}
+      className={`aetherion-voice-player ${isMyMessage ? "aetherion-voice-player-mine" : "aetherion-voice-player-theirs"} flex w-full min-w-0 max-w-[min(76vw,340px)] items-center gap-3 rounded-xl px-3 py-2.5 ${className}`}
     >
       <audio
         ref={audioRef}
@@ -92,10 +89,7 @@ const VoiceMessagePlayer = ({
       <button
         type="button"
         onClick={togglePlayback}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${isMyMessage
-          ? "bg-white text-[#171717] hover:bg-white/85"
-          : "bg-[#171717] text-white hover:bg-[#333333]"
-        }`}
+        className="aetherion-voice-play flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95"
         aria-label={isPlaying ? "Pause voice message" : "Play voice message"}
       >
         {isPlaying ? <FiPause className="text-base" /> : <FiPlay className="ml-0.5 text-base" />}
@@ -110,10 +104,7 @@ const VoiceMessagePlayer = ({
               return (
                 <span
                   key={index}
-                  className={`min-w-[2px] flex-1 rounded-full transition-colors ${isMyMessage
-                    ? hasPlayed ? "bg-white" : "bg-white/35"
-                    : hasPlayed ? "bg-[#171717]" : "bg-[#171717]/25"
-                  }`}
+                  className={`aetherion-voice-wave-bar min-w-[2px] flex-1 rounded-full transition-colors ${hasPlayed ? "is-played" : ""}`}
                   style={{ height: `${height}px` }}
                 />
               );
