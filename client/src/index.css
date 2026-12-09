@@ -3617,3 +3617,219 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-list {
     box-shadow: none !important;
   }
 }
+
+
+/* Cohesive workspace pass: give the inbox and active conversation clear,
+   balanced surfaces instead of letting every section blend into the canvas. */
+.aetherion-home {
+  --home-accent: #526b56;
+  --home-accent-soft: #e9efe8;
+  --home-shadow: 0 12px 34px rgb(35 39 32 / 5%);
+}
+html[data-aetherion-theme="night"] .aetherion-home {
+  --home-accent: #a7bba3;
+  --home-accent-soft: #303a30;
+  --home-shadow: 0 12px 34px rgb(0 0 0 / 13%);
+}
+.aetherion-home .aetherion-topbar {
+  min-height: 68px;
+  padding-left: clamp(18px, 3vw, 42px);
+  padding-right: clamp(18px, 3vw, 42px);
+  background: color-mix(in srgb, var(--home-surface) 90%, transparent);
+  box-shadow: 0 1px 0 var(--home-divider);
+}
+.aetherion-home .aetherion-brand-mark {
+  width: 38px;
+  height: 38px;
+  margin-right: 11px;
+}
+.aetherion-home .aetherion-brand-name {
+  font-size: 20px;
+  letter-spacing: -0.055em;
+}
+.aetherion-home .aetherion-profile-trigger {
+  padding: 3px;
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  box-shadow: 0 2px 8px rgb(25 25 20 / 5%);
+}
+.aetherion-home .aetherion-profile-trigger:hover {
+  border-color: color-mix(in srgb, var(--home-accent) 45%, var(--home-border));
+  box-shadow: 0 4px 12px rgb(25 25 20 / 9%);
+}
+.aetherion-home .aetherion-workspace {
+  gap: 14px;
+  padding: 16px clamp(14px, 2vw, 28px) 20px;
+  background:
+    radial-gradient(ellipse at 18% 0%, rgb(232 237 228 / 46%), transparent 38%),
+    var(--home-canvas);
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-workspace {
+  background:
+    radial-gradient(ellipse at 18% 0%, rgb(69 83 66 / 12%), transparent 40%),
+    var(--home-canvas);
+}
+.aetherion-home .aetherion-chat-list {
+  flex: 0 0 clamp(290px, 29%, 370px);
+  width: clamp(290px, 29%, 370px);
+  min-width: 0;
+  background: var(--home-surface) !important;
+  border: 1px solid var(--home-border) !important;
+  border-radius: 19px !important;
+  box-shadow: var(--home-shadow) !important;
+}
+.aetherion-home .aetherion-chat-surface {
+  min-width: 0;
+  background: var(--home-surface) !important;
+  border: 1px solid var(--home-border) !important;
+  border-radius: 19px !important;
+  box-shadow: var(--home-shadow) !important;
+}
+.aetherion-home .aetherion-sidebar-heading {
+  padding: 21px 19px 15px;
+  border-bottom: 1px solid var(--home-divider);
+}
+.aetherion-home .aetherion-sidebar-heading h1 {
+  font-size: 19px;
+  letter-spacing: -0.045em;
+}
+.aetherion-home .aetherion-sidebar-heading p {
+  margin-top: 3px;
+  font-size: 11px;
+  letter-spacing: 0.015em;
+}
+.aetherion-home .aetherion-chat-count {
+  min-width: 30px;
+  text-align: center;
+  background: var(--home-accent-soft) !important;
+  border-color: transparent !important;
+  color: var(--home-accent) !important;
+}
+.aetherion-home .aetherion-chat-list .relative.mb-5 {
+  margin: 14px 0 10px;
+}
+.aetherion-home .aetherion-chat-list input[placeholder="Search people..."] {
+  height: 42px;
+  border-radius: 12px;
+  padding-left: 14px;
+  background: var(--home-raised) !important;
+  border-color: var(--home-border) !important;
+  font-size: 12px;
+}
+.aetherion-home .aetherion-chat-list input[placeholder="Search people..."] + svg {
+  right: 13px;
+  width: 16px;
+  height: 16px;
+  color: var(--home-muted) !important;
+}
+.aetherion-home .aetherion-user-row {
+  margin: 2px 9px;
+  padding: 12px 10px;
+  border: 0 !important;
+  border-radius: 13px;
+}
+.aetherion-home .aetherion-user-row-idle:hover {
+  background: var(--home-hover) !important;
+}
+.aetherion-home .aetherion-user-row-selected {
+  background: var(--home-accent-soft) !important;
+  box-shadow: inset 3px 0 0 var(--home-accent) !important;
+}
+.aetherion-home .aetherion-user-row-selected .aetherion-user-row-accent,
+.aetherion-home .aetherion-user-row-selected .text-\[\\#737373\] {
+  color: var(--home-accent) !important;
+}
+.aetherion-home .aetherion-user-row .text-sm.font-semibold {
+  font-size: 13px;
+  letter-spacing: -0.015em;
+}
+.aetherion-home .aetherion-user-row .text-xs {
+  font-size: 11px;
+}
+.aetherion-home .aetherion-user-row [class*="rounded-full"][class*="bg-[#171717]"] {
+  background: var(--home-accent) !important;
+}
+.aetherion-home .aetherion-chat-surface > * {
+  height: 100%;
+}
+.aetherion-home .aetherion-chat-panel {
+  border: 0 !important;
+  border-radius: 19px !important;
+  box-shadow: none !important;
+}
+.aetherion-home .aetherion-chat-header {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.aetherion-home .aetherion-composer-shell {
+  border-radius: 15px !important;
+}
+.aetherion-home .aetherion-voice-record,
+.aetherion-home .aetherion-voice-send,
+.aetherion-home .aetherion-chat-panel button[aria-label="Send message"] {
+  background: var(--home-accent) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--home-accent) 24%, transparent);
+}
+.aetherion-home .aetherion-voice-record:hover,
+.aetherion-home .aetherion-voice-send:hover,
+.aetherion-home .aetherion-chat-panel button[aria-label="Send message"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--home-accent) 86%, black) !important;
+}
+.aetherion-home .aetherion-empty-state button {
+  background: var(--home-accent) !important;
+}
+.aetherion-home .aetherion-empty-state button:hover {
+  background: color-mix(in srgb, var(--home-accent) 86%, black) !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-list,
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-surface {
+  background: var(--home-surface) !important;
+  border-color: var(--home-border) !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-user-row-selected {
+  background: var(--home-accent-soft) !important;
+  box-shadow: inset 3px 0 0 var(--home-accent) !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-panel button[aria-label="Send message"],
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-record,
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-send {
+  background: var(--home-accent) !important;
+  color: #182019 !important;
+}
+@media (max-width: 767px) {
+  .aetherion-home .aetherion-topbar {
+    min-height: 60px;
+    padding: 9px 16px;
+  }
+  .aetherion-home .aetherion-brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .aetherion-home .aetherion-workspace {
+    gap: 0;
+    padding: 0;
+    background: var(--home-canvas);
+  }
+  .aetherion-home .aetherion-chat-list,
+  .aetherion-home .aetherion-chat-surface {
+    width: 100%;
+    flex-basis: 100%;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .aetherion-home .aetherion-sidebar-heading {
+    padding: 18px 18px 13px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .aetherion-home .aetherion-chat-list {
+    flex-basis: 34%;
+    width: 34%;
+  }
+  .aetherion-home .aetherion-workspace {
+    gap: 10px;
+    padding: 12px;
+  }
+}
