@@ -196,7 +196,7 @@ const Home = () => {
         <Header />
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-3 px-0 py-3 md:px-5 md:py-4">
+      <div className="aetherion-workspace flex min-h-0 flex-1 gap-3 px-0 py-3 md:px-5 md:py-4">
         {/* CHAT LIST */}
         <div
           className={`aetherion-chat-list min-h-0 w-full overflow-hidden rounded-none border-0 ${selectedChat ? "hidden" : "block"} md:block md:w-[30%] md:min-w-[320px] md:rounded-2xl`}
