@@ -1851,12 +1851,20 @@ const Chat = ({ socket }) => {
 
   // SEND VOICE MESSAGE
   const sendVoiceMessage = async () => {
-    if (!voicePreviewBlob || !selectedChat?._id || isSending) return;
+    if (!voicePreviewBlob || !selectedChat?._id) return;
 
-    const chatId = selectedChat._id;
+    // Snapshot everything needed by this upload before clearing the composer.
+    // Each voice note gets its own request, so later notes can be recorded and
+    // queued while earlier audio is still uploading.
+    const audioBlob = voicePreviewBlob;
+    const chat = selectedChat;
+    const chatId = chat._id;
+    const members = chat.members.map((member) => String(member._id));
+    const replyToId = replyingTo?._id || "";
+    const replyPreview = replyingTo || null;
     const duration = Math.min(300, Math.max(1, Number(voiceRecordingSeconds) || 1));
     const temporaryMessageId = `temp-audio-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const localPreviewUrl = createTemporaryMediaUrl(voicePreviewBlob);
+    const localPreviewUrl = createTemporaryMediaUrl(audioBlob);
     const temporaryMessage = {
       _id: temporaryMessageId,
       chatId,
@@ -1865,19 +1873,23 @@ const Chat = ({ socket }) => {
       text: "",
       mediaUrl: localPreviewUrl,
       audioDuration: duration,
-      replyTo: replyingTo || null,
+      replyTo: replyPreview,
       read: false,
       createdAt: new Date().toISOString(),
-      isUploading: true,
+      isSending: true,
     };
 
     isNearBottomRef.current = true;
     setNewMessagesState(0, null);
     setAllMessages((previousMessages) => [...previousMessages, temporaryMessage]);
-    setIsSending(true);
+
+    // Clear the voice preview immediately. The user can start recording the
+    // next note or type a text message without waiting for Cloudinary.
+    setReplyingTo(null);
+    resetVoiceDraft();
 
     try {
-      const mimeType = (voicePreviewBlob.type || "audio/webm")
+      const mimeType = (audioBlob.type || "audio/webm")
         .split(";", 1)[0]
         .trim()
         .toLowerCase();
@@ -1888,9 +1900,9 @@ const Chat = ({ socket }) => {
           : mimeType.includes("mpeg")
             ? ".mp3"
             : ".webm";
-      const uploadBlob = voicePreviewBlob.type
-        ? voicePreviewBlob
-        : new Blob([voicePreviewBlob], { type: "audio/webm" });
+      const uploadBlob = audioBlob.type
+        ? audioBlob
+        : new Blob([audioBlob], { type: "audio/webm" });
 
       const formData = new FormData();
       formData.append("chatId", chatId);
@@ -1902,20 +1914,15 @@ const Chat = ({ socket }) => {
         uploadBlob,
         `aetherion-voice-${Date.now()}${extension}`,
       );
-      formData.append("replyTo", replyingTo?._id || "");
+      formData.append("replyTo", replyToId);
 
       const response = await createMediaMessage(formData);
       if (!response?.success || !response?.data) {
-        setAllMessages((previousMessages) =>
-          previousMessages.filter(
-            (currentMessage) =>
-              String(currentMessage._id) !== String(temporaryMessageId),
-          ),
-        );
-        toast.error(response?.message || "Unable to send voice message.");
-        return;
+        throw new Error(response?.message || "Unable to send voice message.");
       }
 
+      // Reconcile this specific optimistic bubble; other pending uploads stay
+      // visible and keep their own local playback URLs.
       setAllMessages((previousMessages) =>
         previousMessages.map((currentMessage) =>
           String(currentMessage._id) === String(temporaryMessageId)
@@ -1927,16 +1934,13 @@ const Chat = ({ socket }) => {
       emitSendMessage(socket, {
         message: response.data,
         chat: response.chat,
-        members: selectedChat.members.map((member) => String(member._id)),
+        members,
       });
 
       if (response.chat) updateChatInRedux(response.chat);
-
-      setReplyingTo(null);
-      resetVoiceDraft();
       setNewMessagesState(0, null);
     } catch (error) {
-      logSafeClientError("Send voice message", error);
+      logSafeClientError("Send voice message", error, { chatId, type: "audio" });
       setAllMessages((previousMessages) =>
         previousMessages.filter(
           (currentMessage) =>
@@ -1944,10 +1948,10 @@ const Chat = ({ socket }) => {
         ),
       );
       toast.error(
-        error?.response?.data?.message || "Unable to send voice message.",
+        error?.response?.data?.message ||
+          error?.message ||
+          "Unable to send voice message.",
       );
-    } finally {
-      setIsSending(false);
     }
   };
 
