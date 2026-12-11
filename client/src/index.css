@@ -3736,7 +3736,7 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-workspace {
   box-shadow: inset 3px 0 0 var(--home-accent) !important;
 }
 .aetherion-home .aetherion-user-row-selected .aetherion-user-row-accent,
-.aetherion-home .aetherion-user-row-selected .text-\[\\#737373\] {
+.aetherion-home .aetherion-user-row-selected [class~="text-[#737373]"] {
   color: var(--home-accent) !important;
 }
 .aetherion-home .aetherion-user-row .text-sm.font-semibold {
