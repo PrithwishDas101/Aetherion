@@ -3979,9 +3979,14 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-workspace {
   background: #486b50;
 }
 
-.aetherion-home .aetherion-chat-panel .rounded-2xl.bg-\\[\\#171717\\],
-.aetherion-home .aetherion-chat-panel .bg-\\[\\#171717\\].text-\\[\\#FFFFFF\\] {
+.aetherion-home .aetherion-chat-panel [class~="bg-[#171717]"] {
   background: #3f6248 !important;
+  color: #f8fbf6 !important;
+}
+.aetherion-home .aetherion-chat-panel [class~="bg-[#FFFFFF]"] {
+  background: #f0f4ed !important;
+  color: #26352a !important;
+  border-color: #dce6d8 !important;
 }
 
 .aetherion-home .aetherion-profile-menu {
