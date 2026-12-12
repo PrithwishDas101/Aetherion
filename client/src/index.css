@@ -3834,3 +3834,110 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-send {
   }
 }
 
+
+
+/* Voice messages only: a restrained sage accent against the monochrome workspace. */
+.aetherion-home .aetherion-voice-record,
+.aetherion-home .aetherion-voice-send {
+  background: #536b58 !important;
+  color: #fff !important;
+  border: 1px solid #536b58 !important;
+  box-shadow: 0 4px 12px rgb(55 78 59 / 18%);
+}
+.aetherion-home .aetherion-voice-record:hover:not(:disabled),
+.aetherion-home .aetherion-voice-send:hover:not(:disabled) {
+  background: #435a48 !important;
+  border-color: #435a48 !important;
+}
+.aetherion-home .aetherion-voice-stop {
+  background: #a95750 !important;
+  color: #fff !important;
+  border: 1px solid #a95750 !important;
+  box-shadow: 0 4px 12px rgb(169 87 80 / 18%);
+}
+.aetherion-home .aetherion-voice-processing {
+  background: #e8ece6 !important;
+  color: #657565 !important;
+}
+.aetherion-home .aetherion-voice-player-mine {
+  background: #303b32 !important;
+  color: #f5f7f2 !important;
+  border: 1px solid #465449 !important;
+}
+.aetherion-home .aetherion-voice-player-theirs {
+  background: #f0f2ed !important;
+  color: #29342c !important;
+  border: 1px solid #dce2d9 !important;
+}
+.aetherion-home .aetherion-voice-play {
+  background: #e5ece2 !important;
+  color: #435d49 !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+.aetherion-home .aetherion-voice-player-theirs .aetherion-voice-play {
+  background: #536b58 !important;
+  color: #fff !important;
+}
+.aetherion-home .aetherion-voice-player-mine .aetherion-voice-wave-bar {
+  background: rgb(226 236 222 / 35%);
+}
+.aetherion-home .aetherion-voice-player-mine .aetherion-voice-wave-bar.is-played {
+  background: #dcebd7;
+}
+.aetherion-home .aetherion-voice-player-theirs .aetherion-voice-wave-bar {
+  background: rgb(67 93 73 / 24%);
+}
+.aetherion-home .aetherion-voice-player-theirs .aetherion-voice-wave-bar.is-played {
+  background: #536b58;
+}
+
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-record,
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-send {
+  background: #a9bea5 !important;
+  color: #1e2a20 !important;
+  border-color: #a9bea5 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-record:hover:not(:disabled),
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-send:hover:not(:disabled) {
+  background: #bdd0b8 !important;
+  border-color: #bdd0b8 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-stop {
+  background: #b96c64 !important;
+  color: #fff !important;
+  border-color: #b96c64 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-processing {
+  background: #303a31 !important;
+  color: #b3c0af !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-mine {
+  background: #a9bea5 !important;
+  color: #1e2a20 !important;
+  border-color: #a9bea5 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs {
+  background: #282e29 !important;
+  color: #e8eee5 !important;
+  border-color: #414b41 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-play {
+  background: #263329 !important;
+  color: #dcebd7 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs .aetherion-voice-play {
+  background: #a9bea5 !important;
+  color: #1e2a20 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-mine .aetherion-voice-wave-bar {
+  background: rgb(30 42 32 / 26%);
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-mine .aetherion-voice-wave-bar.is-played {
+  background: #263329;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs .aetherion-voice-wave-bar {
+  background: rgb(169 190 165 / 30%);
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs .aetherion-voice-wave-bar.is-played {
+  background: #a9bea5;
+}
