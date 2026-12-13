@@ -85,7 +85,7 @@ const MessageBubble = ({
     event.pointerType === "touch" || event.pointerType === "pen";
 
   const isActionControlTarget = (target) =>
-    Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"], [data-message-action-controls], button[aria-label="Reply to message"]'));
+    Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"], [data-message-action-controls], [data-message-playback-control], button'));
 
   const isSafeDoubleTapTarget = (target) =>
     !isActionControlTarget(target) &&
@@ -251,7 +251,7 @@ const MessageBubble = ({
 
     if (!selectionMode) return;
 
-    if (event.target.closest?.("[data-message-selection-control]")) {
+    if (event.target.closest?.("[data-message-selection-control], [data-message-playback-control]")) {
       return;
     }
 
@@ -428,9 +428,11 @@ const MessageBubble = ({
       <div
         className={`relative order-1 touch-pan-y ${isDocument
           ? "max-w-[62%]"
-          : isPoll || isLocation || isContact
-            ? "max-w-[90%]"
-            : "max-w-[75%]"
+          : isAudio
+            ? "max-w-[min(88%,460px)]"
+            : isPoll || isLocation || isContact
+              ? "max-w-[90%]"
+              : "max-w-[75%]"
           }`}
         onPointerDown={(event) => {
           if (!selectionMode) handlePointerDown(event);
