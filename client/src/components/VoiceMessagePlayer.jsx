@@ -61,7 +61,7 @@ const VoiceMessagePlayer = ({
 
   return (
     <div
-      className={`aetherion-voice-player ${isMyMessage ? "aetherion-voice-player-mine" : "aetherion-voice-player-theirs"} flex w-full min-w-0 max-w-[min(76vw,340px)] items-center gap-3 rounded-xl px-3 py-2.5 ${className}`}
+      className={`aetherion-voice-player ${isMyMessage ? "aetherion-voice-player-mine" : "aetherion-voice-player-theirs"} flex w-[min(440px,78vw)] min-w-0 max-w-none items-center gap-3 rounded-xl px-3.5 py-3 ${className}`}
     >
       <audio
         ref={audioRef}
@@ -88,8 +88,14 @@ const VoiceMessagePlayer = ({
 
       <button
         type="button"
-        onClick={togglePlayback}
-        className="aetherion-voice-play flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95"
+        data-message-playback-control
+        onPointerDown={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          togglePlayback();
+        }}
+        className="aetherion-voice-play relative z-20 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95"
         aria-label={isPlaying ? "Pause voice message" : "Play voice message"}
       >
         {isPlaying ? <FiPause className="text-base" /> : <FiPlay className="ml-0.5 text-base" />}
@@ -97,7 +103,7 @@ const VoiceMessagePlayer = ({
 
       <div className="min-w-0 flex-1">
         <div className="relative flex h-7 w-full items-center">
-          <div className="pointer-events-none absolute inset-x-0 flex h-full items-center justify-between gap-[2px]">
+          <div className="pointer-events-none absolute inset-x-0 flex h-full items-center justify-between gap-[3px]">
             {Array.from({ length: 32 }, (_, index) => {
               const height = 5 + Math.round(Math.abs(Math.sin((index + 1) * 12.73) * 17));
               const hasPlayed = (index + 0.5) / 32 <= (totalDuration ? currentTime / totalDuration : 0);
@@ -119,6 +125,10 @@ const VoiceMessagePlayer = ({
             onChange={handleSeek}
             disabled={!totalDuration}
             aria-label="Voice message playback position"
+            data-message-playback-control
+            onPointerDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
             className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
           />
         </div>
