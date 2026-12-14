@@ -4080,3 +4080,35 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-their
     animation: none !important;
   }
 }
+
+
+/* Inbox rail: flush to the left edge, with no floating-card frame. */
+.aetherion-home .aetherion-workspace {
+  padding-left: 0 !important;
+}
+.aetherion-home .aetherion-chat-list {
+  flex: 0 0 clamp(290px, 29%, 370px) !important;
+  width: clamp(290px, 29%, 370px) !important;
+  min-width: 0;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--home-surface) !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-list {
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--home-surface) !important;
+}
+@media (max-width: 767px) {
+  .aetherion-home .aetherion-workspace {
+    padding-left: 0 !important;
+  }
+  .aetherion-home .aetherion-chat-list {
+    flex-basis: 100% !important;
+    width: 100% !important;
+  }
+}
