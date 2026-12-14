@@ -4112,3 +4112,18 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-list {
     width: 100% !important;
   }
 }
+
+
+/* Desktop voice notes are slightly narrower; mobile keeps its current full width.
+   Audio timestamps and delivery indicators always contrast with the page theme. */
+@media (min-width: 768px) {
+  .aetherion-home .aetherion-voice-player {
+    width: 400px;
+  }
+}
+.aetherion-home .aetherion-audio-meta {
+  color: #292929 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-audio-meta {
+  color: #ffffff !important;
+}
