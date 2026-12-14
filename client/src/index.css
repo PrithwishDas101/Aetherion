@@ -3941,3 +3941,28 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-their
 html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs .aetherion-voice-wave-bar.is-played {
   background: #a9bea5;
 }
+
+
+/* Consistent voice-note dimensions: full waveform track, fixed desktop width. */
+.aetherion-home .aetherion-voice-player {
+  box-sizing: border-box;
+  width: 460px;
+  max-width: 100%;
+  min-height: 78px;
+  gap: 14px;
+  padding: 12px 16px;
+}
+.aetherion-home .aetherion-voice-player > div {
+  min-width: 0;
+}
+.aetherion-home .aetherion-voice-player .aetherion-voice-wave-bar {
+  flex-basis: 0;
+}
+@media (max-width: 640px) {
+  .aetherion-home .aetherion-voice-player {
+    width: 100%;
+    min-height: 74px;
+    padding: 11px 12px;
+    gap: 11px;
+  }
+}
