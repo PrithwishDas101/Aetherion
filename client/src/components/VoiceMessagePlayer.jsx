@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FiPause, FiPlay } from "react-icons/fi";
+import { FiLoader, FiPause, FiPlay } from "react-icons/fi";
 
 const formatTime = (value) => {
   const totalSeconds = Math.max(0, Math.floor(Number(value) || 0));
@@ -52,8 +52,6 @@ const VoiceMessagePlayer = ({
     setPlaybackError("");
     setIsLoading(true);
     try {
-      // Calling play directly from the button gesture preserves browser
-      // autoplay permissions while allowing the browser to fetch the media.
       await audio.play();
       setIsPlaying(true);
     } catch (error) {
@@ -76,6 +74,9 @@ const VoiceMessagePlayer = ({
     setCurrentTime(nextTime);
   };
 
+  const progress = totalDuration
+    ? Math.min(100, Math.max(0, (currentTime / totalDuration) * 100))
+    : 0;
   const mutedTextClass = isMyMessage ? "text-white/65" : "text-[#737373]";
 
   return (
@@ -87,7 +88,7 @@ const VoiceMessagePlayer = ({
         src={src}
         preload="auto"
         playsInline
-        className="absolute h-px w-px opacity-0 pointer-events-none"
+        className="absolute h-px w-px pointer-events-none opacity-0"
         onLoadStart={() => setIsLoading(true)}
         onCanPlay={() => setIsLoading(false)}
         onLoadedMetadata={(event) => {
@@ -131,19 +132,35 @@ const VoiceMessagePlayer = ({
           event.stopPropagation();
           void togglePlayback();
         }}
-        className="aetherion-voice-play relative z-20 flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-60"
+        className="aetherion-voice-play relative z-20 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-60"
         aria-label={isPlaying ? "Pause voice message" : "Play voice message"}
         aria-busy={isLoading}
       >
-        {isPlaying ? <FiPause className="text-base" /> : <FiPlay className="ml-0.5 text-base" />}
+        {isLoading ? (
+          <FiLoader className="animate-spin text-base" />
+        ) : isPlaying ? (
+          <FiPause className="text-base" />
+        ) : (
+          <FiPlay className="ml-0.5 text-base" />
+        )}
       </button>
 
-      <div className="min-w-0 flex-1">
-        <div className="relative flex h-9 w-full items-center">
+      <div className="aetherion-voice-content min-w-0 flex-1">
+        <div className="mb-1.5 flex items-center justify-between gap-3">
+          <span className="aetherion-voice-caption text-[9px] font-bold uppercase tracking-[0.16em]">
+            Voice message
+          </span>
+          <span className="aetherion-voice-state flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.1em]">
+            <span className={`aetherion-voice-state-dot ${isPlaying ? "is-active" : isLoading ? "is-loading" : ""}`} />
+            {isLoading ? "Loading" : isPlaying ? "Playing" : "Audio"}
+          </span>
+        </div>
+
+        <div className="relative flex h-8 w-full items-center">
           <div className="pointer-events-none absolute inset-x-0 flex h-full items-center justify-between gap-[3px]">
-            {Array.from({ length: 48 }, (_, index) => {
-              const height = 5 + Math.round(Math.abs(Math.sin((index + 1) * 12.73) * 19));
-              const hasPlayed = (index + 0.5) / 48 <= (totalDuration ? currentTime / totalDuration : 0);
+            {Array.from({ length: 52 }, (_, index) => {
+              const height = 5 + Math.round(Math.abs(Math.sin((index + 1) * 12.73) * 17));
+              const hasPlayed = (index + 0.5) / 52 <= progress / 100;
               return (
                 <span
                   key={index}
@@ -169,7 +186,8 @@ const VoiceMessagePlayer = ({
             className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
           />
         </div>
-        <div className={`mt-1.5 flex items-center justify-between text-[11px] tabular-nums ${mutedTextClass}`}>
+
+        <div className={`mt-1 flex items-center justify-between text-[10px] font-medium tabular-nums ${mutedTextClass}`}>
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(totalDuration)}</span>
         </div>
