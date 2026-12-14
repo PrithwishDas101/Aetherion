@@ -781,7 +781,7 @@ const MessageBubble = ({
           <div
             className={`flex items-center justify-end gap-1 text-[10px] leading-none 
               ${isAudio
-                ? `px-1 pt-1 ${isMyMessage ? "text-[#FFFFFF]/60" : "text-[#404040]"}`
+                ? "aetherion-audio-meta px-1 pt-1"
                 : isMedia || isPoll || isLocation || isContact
                   ? "px-1 pt-1 text-[#404040]"
                   : `mt-1 ${isMyMessage
@@ -803,18 +803,18 @@ const MessageBubble = ({
 
             {isMyMessage &&
               (message.isUploading ? (
-                <span className={`text-[10px] ${isAudio ? "text-white/60" : "text-[#525252]"}`}>
+                <span className="text-[10px]">
                   Sending...
                 </span>
               ) : message.isSending ? (
                 <IoTimeOutline
-                  className={`text-sm ${isAudio ? "text-white/60" : "text-[#525252]"}`}
+                  className="text-sm"
                   aria-label="Sending"
                 />
               ) : message.read ? (
-                <IoCheckmarkDone className={`text-sm ${isAudio ? "text-white/60" : "text-[#525252]"}`} />
+                <IoCheckmarkDone className="text-sm" />
               ) : (
-                <IoCheckmark className={`text-sm ${isAudio ? "text-white/60" : "text-[#525252]"}`} />
+                <IoCheckmark className="text-sm" />
               ))}
           </div>
           {!selectionMode && !message.deletedForEveryone && (
