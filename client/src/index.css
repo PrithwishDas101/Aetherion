@@ -3966,3 +3966,117 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-their
     gap: 11px;
   }
 }
+
+
+/* Voice player refinement: stronger hierarchy and a tactile, readable timeline. */
+.aetherion-home .aetherion-voice-player {
+  width: 460px;
+  max-width: 100%;
+  min-height: 84px;
+  gap: 13px;
+  padding: 12px 15px;
+  border-radius: 17px !important;
+  box-shadow: 0 5px 16px rgb(28 35 29 / 9%);
+}
+.aetherion-home .aetherion-voice-content {
+  min-width: 0;
+}
+.aetherion-home .aetherion-voice-caption {
+  color: currentColor;
+  opacity: 0.9;
+}
+.aetherion-home .aetherion-voice-state {
+  color: currentColor;
+  opacity: 0.68;
+  white-space: nowrap;
+}
+.aetherion-home .aetherion-voice-state-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.aetherion-home .aetherion-voice-state-dot.is-active {
+  opacity: 1;
+  animation: aetherion-voice-pulse 1.25s ease-in-out infinite;
+}
+.aetherion-home .aetherion-voice-state-dot.is-loading {
+  opacity: 0.9;
+  animation: aetherion-voice-pulse 0.8s ease-in-out infinite;
+}
+.aetherion-home .aetherion-voice-play {
+  width: 44px;
+  height: 44px;
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.aetherion-home .aetherion-voice-play:hover {
+  transform: scale(1.055);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 16%);
+}
+.aetherion-home .aetherion-voice-play:active {
+  transform: scale(0.96);
+}
+.aetherion-home .aetherion-voice-wave-bar {
+  flex-basis: 0;
+  min-width: 2px;
+  opacity: 0.88;
+}
+.aetherion-home .aetherion-voice-player-mine {
+  background: linear-gradient(115deg, #303b32 0%, #39483b 100%) !important;
+  border-color: #4b5b4d !important;
+  box-shadow: 0 6px 18px rgb(34 49 37 / 17%);
+}
+.aetherion-home .aetherion-voice-player-theirs {
+  background: linear-gradient(115deg, #f3f5f0 0%, #e9eee7 100%) !important;
+  border-color: #d9e1d6 !important;
+  box-shadow: 0 4px 14px rgb(37 51 39 / 7%);
+}
+.aetherion-home .aetherion-voice-player-mine .aetherion-voice-caption,
+.aetherion-home .aetherion-voice-player-mine .aetherion-voice-state {
+  color: #edf3e9;
+}
+.aetherion-home .aetherion-voice-player-theirs .aetherion-voice-caption,
+.aetherion-home .aetherion-voice-player-theirs .aetherion-voice-state {
+  color: #435b48;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-mine {
+  background: linear-gradient(115deg, #a9bea5 0%, #bdcdb8 100%) !important;
+  border-color: #a9bea5 !important;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 15%);
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs {
+  background: linear-gradient(115deg, #282e29 0%, #303832 100%) !important;
+  border-color: #414b41 !important;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-mine .aetherion-voice-caption,
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-mine .aetherion-voice-state {
+  color: #263329;
+}
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs .aetherion-voice-caption,
+html[data-aetherion-theme="night"] .aetherion-home .aetherion-voice-player-theirs .aetherion-voice-state {
+  color: #dce7d8;
+}
+@keyframes aetherion-voice-pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.45; }
+  50% { transform: scale(1.35); opacity: 1; }
+}
+@media (max-width: 640px) {
+  .aetherion-home .aetherion-voice-player {
+    width: 100%;
+    min-height: 80px;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 15px !important;
+  }
+  .aetherion-home .aetherion-voice-play {
+    width: 41px;
+    height: 41px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aetherion-home .aetherion-voice-state-dot.is-active,
+  .aetherion-home .aetherion-voice-state-dot.is-loading {
+    animation: none !important;
+  }
+}
