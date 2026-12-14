@@ -20,11 +20,6 @@ const Sidebar = ({
 
   return (
     <div className="flex h-full w-full min-w-0 flex-col overflow-hidden">
-      {/* SIDEBAR HEADING */}
-      <div className="aetherion-sidebar-heading flex shrink-0 items-center px-4 pb-3 pt-3 sm:px-5 sm:pt-4">
-        <h1 className="text-[17px] font-semibold tracking-[-0.035em] text-[var(--home-text)]">Messages</h1>
-      </div>
-
       {/* SEARCH */}
       <div className="shrink-0 px-3 sm:px-4">
         <Search
