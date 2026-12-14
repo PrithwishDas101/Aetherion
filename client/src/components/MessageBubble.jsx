@@ -429,7 +429,7 @@ const MessageBubble = ({
         className={`relative order-1 touch-pan-y ${isDocument
           ? "max-w-[62%]"
           : isAudio
-            ? "max-w-[min(88%,460px)]"
+            ? "w-full max-w-[min(88vw,460px)]"
             : isPoll || isLocation || isContact
               ? "max-w-[90%]"
               : "max-w-[75%]"
@@ -456,7 +456,7 @@ const MessageBubble = ({
         }}
       >
         <div
-          className={`group/message relative w-fit max-w-full break-words ${isMedia ||
+          className={`group/message relative ${isAudio ? "w-full" : "w-fit"} max-w-full break-words ${isMedia ||
             isAudio ||
             isPoll ||
             isLocation || 
