@@ -222,16 +222,18 @@ const MessageActions = ({
               </>
             )}
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={copyMessage}
-              disabled={!message.text}
-              className={menuItemClass + " disabled:cursor-not-allowed disabled:opacity-40"}
-            >
-              <span className={iconClass}><FiCopy /></span>
-              <span>Copy text</span>
-            </button>
+            {message.type !== "audio" && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={copyMessage}
+                disabled={!message.text}
+                className={menuItemClass + " disabled:cursor-not-allowed disabled:opacity-40"}
+              >
+                <span className={iconClass}><FiCopy /></span>
+                <span>Copy text</span>
+              </button>
+            )}
 
             {canEdit && (
               <button
