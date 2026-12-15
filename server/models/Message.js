@@ -49,6 +49,13 @@ const messageSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // Cloudinary asset identifier used to permanently remove voice notes.
+    audioPublicId: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+
     document: {
       name: {
         type: String,
