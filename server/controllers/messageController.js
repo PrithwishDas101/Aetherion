@@ -346,6 +346,7 @@ export const sendMessage = async (req, res) => {
           text: text?.trim() || "",
           mediaUrl: finalMediaUrl,
           audioDuration: type === "audio" ? Math.round(Number(audioDuration)) : 0,
+          audioPublicId: type === "audio" ? uploadedMediaPublicId : null,
 
           document:
             type === "document" && uploadedFile
@@ -540,8 +541,6 @@ export const editMessage = async (req, res) => {
 export const deleteMessage = async (req, res) => {
   try {
     const { messageId } = req.params;
-    // DELETE request bodies are inconsistently forwarded by some proxies;
-    // accept the scope as a query parameter, with body fallback for older clients.
     const scope = req.query?.scope || req.body?.scope;
     if (!mongoose.Types.ObjectId.isValid(messageId)) return res.status(400).json({ success: false, message: "Invalid message ID." });
     if (!["me", "everyone"].includes(scope)) return res.status(400).json({ success: false, message: "Invalid deletion scope." });
@@ -549,18 +548,29 @@ export const deleteMessage = async (req, res) => {
     if (!message) return res.status(404).json({ success: false, message: "Message not found." });
     const chat = await Chat.findOne({ _id: message.chatId, members: req.user.userId });
     if (!chat) return res.status(404).json({ success: false, message: "Message not found." });
-    if (
-      scope === "everyone" &&
-      String(message.sender) !== String(req.user.userId)
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "You can only delete your own messages for everyone.",
-      });
+    if (scope === "everyone" && String(message.sender) !== String(req.user.userId)) {
+      return res.status(403).json({ success: false, message: "You can only delete your own messages for everyone." });
     }
-
     if (message.deletedForEveryone && scope === "everyone") {
       return res.status(200).json({ success: true, data: message });
+    }
+
+    // Keep the Cloudinary identifier before clearing the message. Older audio
+    // messages predate audioPublicId, so recover it from their delivery URL.
+    let audioPublicId = message.type === "audio" ? message.audioPublicId : null;
+    if (scope === "everyone" && message.type === "audio" && !audioPublicId && message.mediaUrl) {
+      try {
+        const url = new URL(message.mediaUrl);
+        const marker = "/video/upload/";
+        const markerIndex = url.pathname.indexOf(marker);
+        if (markerIndex >= 0) {
+          let assetPath = url.pathname.slice(markerIndex + marker.length);
+          assetPath = assetPath.replace(/^v\\d+\\//, "");
+          audioPublicId = assetPath.replace(/\\.[^/.]+$/, "") || null;
+        }
+      } catch {
+        // A malformed legacy URL must not prevent deleting the chat message.
+      }
     }
 
     if (scope === "everyone") {
@@ -577,9 +587,25 @@ export const deleteMessage = async (req, res) => {
       message.starred = false;
       message.starredAt = null;
     } else if (!message.deletedFor.some((id) => String(id) === String(req.user.userId))) {
+      // Delete for me only hides it for this user; the other participant
+      // still needs the same Cloudinary asset to play the voice note.
       message.deletedFor.push(req.user.userId);
     }
     await message.save();
+
+    if (scope === "everyone" && message.type === "audio" && audioPublicId) {
+      try {
+        await deleteUploadedMedia(audioPublicId, "video");
+        message.audioPublicId = null;
+        await message.save();
+      } catch (cleanupError) {
+        // Retain the ID on the deleted record so a failed cleanup can be retried.
+        logSafeError("Voice note Cloudinary cleanup", cleanupError, { messageId });
+      }
+    } else if (scope === "everyone" && message.type === "audio" && !audioPublicId) {
+      logSafeError("Voice note Cloudinary cleanup skipped: missing public ID", null, { messageId });
+    }
+
     await message.populate({
       path: "replyTo",
       select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
@@ -595,7 +621,6 @@ export const deleteMessage = async (req, res) => {
   }
 };
 
-// STAR OR UNSTAR A MESSAGE FOR EVERYONE IN THE CHAT
 export const toggleMessageStar = async (req, res) => {
   try {
     const { messageId } = req.params;
