@@ -1264,7 +1264,11 @@ const Chat = ({ socket }) => {
         try {
           const response = await removeMessage(message._id, scope);
           return response?.success && response.data
-            ? { message, data: response.data }
+            ? {
+                message,
+                data: response.data,
+                lastMessagePreview: response.lastMessagePreview,
+              }
             : { message, error: response?.message || "Delete request failed." };
         } catch (error) {
           return { message, error };
@@ -1282,7 +1286,7 @@ const Chat = ({ socket }) => {
             action: "delete-everyone",
           });
         }
-        updateLastMessagePreview(result.data);
+        updateChatLastMessagePreview(result.lastMessagePreview);
       }
 
       if (scope === "me" && succeeded.length) {
