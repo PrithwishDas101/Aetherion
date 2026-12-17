@@ -6,9 +6,20 @@ import User from "../models/User.js";
 import { socketEventLimiter } from "../socket/socketEventLimiter.js";
 import { logSafeError } from "../utils/safeLogging.js";
 import { MAX_CHATS_PER_USER } from "../utils/queryLimits.js";
+import {
+  getLastVisibleMessageForUser,
+  getLastVisibleMessagesForUser,
+} from "../utils/chatPreview.js";
 
 const findPopulatedChat = (filter) =>
   Chat.findOne(filter).populate("members").populate("lastMessage");
+
+const setLastMessageForUser = async (chat, userId) => {
+  if (chat) {
+    chat.lastMessage = await getLastVisibleMessageForUser(chat._id, userId);
+  }
+  return chat;
+};
 
 const respondWithExistingChat = (res, chat) =>
   res.status(200).json({
@@ -87,6 +98,7 @@ export const createChat = async (req, res) => {
       }));
 
     if (existingChat) {
+      await setLastMessageForUser(existingChat, authenticatedUserId);
       return respondWithExistingChat(res, existingChat);
     }
 
@@ -112,6 +124,7 @@ export const createChat = async (req, res) => {
         throw error;
       }
 
+      await setLastMessageForUser(racedChat, authenticatedUserId);
       return respondWithExistingChat(res, racedChat);
     }
 
@@ -147,19 +160,29 @@ export const getAllChats = async (req, res) => {
       },
     })
       .populate("members")
-      .populate("lastMessage")
       .sort({
         updatedAt: -1,
         _id: -1,
       })
       .limit(MAX_CHATS_PER_USER);
 
+    const lastMessagesByChat = await getLastVisibleMessagesForUser(
+      chats.map((chat) => chat._id),
+      req.user.userId,
+    );
+
+    const personalizedChats = chats.map((chat) => {
+      const chatData = chat.toObject();
+      chatData.lastMessage = lastMessagesByChat.get(String(chat._id)) || null;
+      return chatData;
+    });
+
     return res.status(200).json({
       success: true,
 
       message: "Chats fetched successfully!",
 
-      data: chats,
+      data: personalizedChats,
     });
   } catch (error) {
     logSafeError("Get all chats", error);
@@ -244,8 +267,12 @@ export const clearUnreadMessages = async (req, res) => {
         timestamps: false,
       },
     )
-      .populate("members")
-      .populate("lastMessage");
+      .populate("members");
+
+    updatedChat.lastMessage = await getLastVisibleMessageForUser(
+      chatId,
+      userId,
+    );
 
     const io = req.app.get("io");
 
