@@ -4127,3 +4127,162 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-chat-list {
 html[data-aetherion-theme="night"] .aetherion-home .aetherion-audio-meta {
   color: #ffffff !important;
 }
+
+
+/* Global loading overlay: frosted glass that adapts to the active theme. */
+.aetherion-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(18 18 18 / 18%);
+  -webkit-backdrop-filter: blur(13px) saturate(82%);
+  backdrop-filter: blur(13px) saturate(82%);
+  animation: aetherion-loading-fade-in 220ms ease-out both;
+}
+.aetherion-loading-card {
+  display: flex;
+  min-width: 218px;
+  flex-direction: column;
+  align-items: center;
+  padding: 27px 30px 23px;
+  border: 1px solid rgb(255 255 255 / 42%);
+  border-radius: 23px;
+  background: rgb(255 255 255 / 68%);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 65%);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+.aetherion-loading-mark {
+  position: relative;
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  margin-bottom: 17px;
+}
+.aetherion-loading-core {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(35 35 35 / 18%);
+  border-radius: 11px;
+  background: #242424;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.08em;
+  box-shadow: 0 4px 13px rgb(0 0 0 / 18%);
+}
+.aetherion-loading-orbit {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgb(40 40 40 / 15%);
+  border-radius: 50%;
+  animation: aetherion-loading-orbit 3.2s linear infinite;
+}
+.aetherion-loading-orbit-one {
+  border-top-color: #242424;
+  border-right-color: transparent;
+}
+.aetherion-loading-orbit-two {
+  inset: 10px -2px;
+  transform: rotate(58deg);
+  animation-duration: 2.4s;
+  animation-direction: reverse;
+  border-bottom-color: #555;
+  border-left-color: transparent;
+}
+.aetherion-loading-orbit-three {
+  inset: -3px 13px;
+  transform: rotate(-42deg);
+  animation-duration: 3.8s;
+  border-right-color: #777;
+  border-top-color: transparent;
+}
+.aetherion-loading-wordmark {
+  color: #252525;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+}
+.aetherion-loading-caption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: #686868;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.015em;
+}
+.aetherion-loading-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.aetherion-loading-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: aetherion-loading-pulse 1.05s ease-in-out infinite;
+}
+.aetherion-loading-dots i:nth-child(2) { animation-delay: 140ms; }
+.aetherion-loading-dots i:nth-child(3) { animation-delay: 280ms; }
+html[data-aetherion-theme="night"] .aetherion-loading-overlay {
+  background: rgb(0 0 0 / 30%);
+}
+html[data-aetherion-theme="night"] .aetherion-loading-card {
+  border-color: rgb(255 255 255 / 13%);
+  background: rgb(34 35 34 / 72%);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+html[data-aetherion-theme="night"] .aetherion-loading-core {
+  border-color: rgb(255 255 255 / 18%);
+  background: #e8e8e3;
+  color: #20211f;
+}
+html[data-aetherion-theme="night"] .aetherion-loading-orbit {
+  border-color: rgb(235 235 230 / 17%);
+}
+html[data-aetherion-theme="night"] .aetherion-loading-orbit-one {
+  border-top-color: #ededed;
+  border-right-color: transparent;
+}
+html[data-aetherion-theme="night"] .aetherion-loading-orbit-two {
+  border-bottom-color: #c8c8c3;
+  border-left-color: transparent;
+}
+html[data-aetherion-theme="night"] .aetherion-loading-orbit-three {
+  border-right-color: #a6a6a0;
+  border-top-color: transparent;
+}
+html[data-aetherion-theme="night"] .aetherion-loading-wordmark {
+  color: #f0f0eb;
+}
+html[data-aetherion-theme="night"] .aetherion-loading-caption {
+  color: #b7b7b0;
+}
+@keyframes aetherion-loading-orbit {
+  to { rotate: 360deg; }
+}
+@keyframes aetherion-loading-pulse {
+  0%, 70%, 100% { opacity: 0.28; transform: translateY(0); }
+  35% { opacity: 1; transform: translateY(-2px); }
+}
+@keyframes aetherion-loading-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aetherion-loading-overlay,
+  .aetherion-loading-orbit,
+  .aetherion-loading-dots i {
+    animation: none !important;
+  }
+}
