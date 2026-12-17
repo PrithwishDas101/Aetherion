@@ -4130,7 +4130,7 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-audio-meta {
 
 
 
-/* Shared loading state for initial bootstrap and in-app navigation. */
+/* Shared translucent loading layer: keep the current page visible underneath. */
 .aetherion-loading-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -4141,9 +4141,10 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-audio-meta {
   width: 100vw !important;
   min-height: 100dvh !important;
   padding: 20px !important;
-  background: rgb(245 245 245 / 48%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(85%) !important;
-  backdrop-filter: blur(12px) saturate(85%) !important;
+  /* A light neutral veil, not a solid white/black screen. */
+  background: rgb(128 128 128 / 12%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(88%) !important;
+  backdrop-filter: blur(10px) saturate(88%) !important;
   animation: aetherion-loader-appear 180ms ease-out both;
 }
 .aetherion-loading-spinner {
@@ -4189,7 +4190,8 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-audio-meta {
   transform: translate(-50%, -50%) !important;
 }
 html[data-aetherion-theme="night"] .aetherion-loading-overlay {
-  background: rgb(12 13 12 / 48%) !important;
+  /* Keep the same neutral transparency in dark mode. */
+  background: rgb(128 128 128 / 12%) !important;
 }
 html[data-aetherion-theme="night"] .aetherion-spinner-ring-one {
   border-top-color: #eeeeea !important;
