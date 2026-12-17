@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -15,6 +15,7 @@ import {
 } from "react-icons/io5";
 
 import { startChatWithUser } from "../utils/startChat.js";
+import { getAllChats } from "../apiCalls/chatApi.js";
 import { setAllChats, setSelectedChat } from "../redux/userSlice.js";
 import store from "../redux/store.js";
 import registerSocketListeners from "../sockets/socketListeners.js";
@@ -33,10 +34,55 @@ function UserList({ searchKey, socket }) {
     selectedChat,
     typingChats,
     presence,
+    messagesByChat,
   } = useSelector((state) => state.userReducer);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const previewRefreshKeysRef = useRef(new Set());
+
+  // A stale shared Chat.lastMessage can still point at a message hidden only
+  // for this user. Re-fetch personalized previews instead of showing that
+  // local deletion placeholder in the sidebar.
+  useEffect(() => {
+    if (!currentUser?._id || !Array.isArray(allChats)) return;
+
+    const stalePreviewChats = allChats.filter((chat) =>
+      chat?.lastMessage?.deletedFor?.some(
+        (id) => String(id?._id || id) === String(currentUser._id),
+      ),
+    );
+
+    let needsRefresh = false;
+    stalePreviewChats.forEach((chat) => {
+      const messageId = chat.lastMessage?._id;
+      const key = `${chat._id}:${messageId || "unknown"}`;
+      if (previewRefreshKeysRef.current.has(key)) return;
+      previewRefreshKeysRef.current.add(key);
+      needsRefresh = true;
+    });
+
+    if (!needsRefresh) return;
+
+    let cancelled = false;
+    getAllChats()
+      .then((response) => {
+        if (
+          !cancelled &&
+          response?.success &&
+          Array.isArray(response.data)
+        ) {
+          dispatch(setAllChats(response.data));
+        }
+      })
+      .catch(() => {
+        // Keep the cached visible-message fallback below when refresh fails.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allChats, currentUser?._id, dispatch]);
 
   useEffect(() => {
     const handleReceiveMessage = (data) => {
@@ -213,11 +259,29 @@ function UserList({ searchKey, socket }) {
             !!typingChats[userChat._id] &&
             String(typingChats[userChat._id]) !== String(currentUser._id);
 
-          const lastMessage = userChat?.lastMessage;
+          const storedLastMessage = userChat?.lastMessage;
+          const storedLastMessageHiddenForMe = storedLastMessage?.deletedFor?.some(
+            (id) => String(id?._id || id) === String(currentUser?._id),
+          );
+          const cachedMessages = messagesByChat?.[String(userChat?._id)]?.messages;
+          const cachedLastMessage =
+            Array.isArray(cachedMessages) && cachedMessages.length
+              ? cachedMessages[cachedMessages.length - 1]
+              : null;
+
+          // The open conversation's message cache is already filtered by the
+          // server for this user. Use its newest visible message whenever the
+          // shared chat preview still points at a locally deleted message.
+          const lastMessage =
+            storedLastMessageHiddenForMe &&
+            cachedLastMessage?._id &&
+            String(cachedLastMessage._id) !== String(storedLastMessage?._id)
+              ? cachedLastMessage
+              : storedLastMessage;
           const lastMessageType = lastMessage?.type;
           const lastMessageText = lastMessage?.text?.trim() || "";
           const lastMessageDeletedForMe = lastMessage?.deletedFor?.some(
-            (id) => String(id) === String(currentUser?._id),
+            (id) => String(id?._id || id) === String(currentUser?._id),
           );
           const lastMessageDeleted =
             !!lastMessage?.deletedForEveryone || lastMessageDeletedForMe;
