@@ -1396,8 +1396,18 @@ const Chat = ({ socket }) => {
     if (!messageId) return;
     const originalIndex = allMessages.findIndex((item) => String(item._id) === messageId);
 
-    // Remove it from the chat immediately; the server request continues in the background.
-    setAllMessages((previous) => previous.filter((item) => String(item._id) !== messageId));
+    // Remove it from the conversation and its sidebar cache immediately. The
+    // newest remaining item is the correct local preview for this user.
+    const remainingMessages = allMessages.filter(
+      (item) => String(item._id) !== messageId,
+    );
+    setAllMessages(remainingMessages);
+    if (selectedChat?._id) {
+      dispatch(setChatMessages({
+        chatId: selectedChat._id,
+        messages: remainingMessages,
+      }));
+    }
 
     try {
       const response = await removeMessage(selectedMessage._id, scope);
@@ -1412,7 +1422,21 @@ const Chat = ({ socket }) => {
         return;
       }
 
-      updateChatLastMessagePreview(response.lastMessagePreview);
+      const responsePreview = response.lastMessagePreview;
+      const responsePreviewHiddenForMe = responsePreview?.deletedFor?.some(
+        (id) => String(id?._id || id) === String(user?._id),
+      );
+      const localVisiblePreview =
+        remainingMessages[remainingMessages.length - 1] || null;
+
+      // Never put a message hidden for this user back into the sidebar. The
+      // server preview is preferred; the already-filtered conversation cache
+      // is the safe fallback if the response still contains a hidden message.
+      updateChatLastMessagePreview(
+        responsePreviewHiddenForMe
+          ? localVisiblePreview
+          : responsePreview ?? localVisiblePreview,
+      );
       if (scope === "everyone") {
         sendMessageChanged(socket, {
           messageId: selectedMessage._id,
