@@ -17,6 +17,7 @@ import {
 } from "../utils/safeLogging.js";
 import { MAX_MESSAGES_PER_CHAT_HISTORY } from "../utils/queryLimits.js";
 import { isAllowedGiphyMediaUrl } from "../utils/giphyUrl.js";
+import { getLastVisibleMessageForUser } from "../utils/chatPreview.js";
 
 // SEND MESSAGES
 export const sendMessage = async (req, res) => {
@@ -610,10 +611,17 @@ export const deleteMessage = async (req, res) => {
       path: "replyTo",
       select: "text sender type mediaUrl document poll location contact audioDuration deletedForEveryone editedAt deletedFor",
     });
+
+    const lastMessagePreview = await getLastVisibleMessageForUser(
+      message.chatId,
+      req.user.userId,
+    );
+
     return res.status(200).json({
       success: true,
       message: scope === "everyone" ? "Message deleted for everyone." : "Message deleted for you.",
       data: message,
+      lastMessagePreview,
     });
   } catch (error) {
     logSafeError("Delete message", error, { messageId: req.params?.messageId });
