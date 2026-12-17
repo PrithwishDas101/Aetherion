@@ -4129,160 +4129,92 @@ html[data-aetherion-theme="night"] .aetherion-home .aetherion-audio-meta {
 }
 
 
-/* Global loading overlay: frosted glass that adapts to the active theme. */
+
+/* Shared loading state for initial bootstrap and in-app navigation. */
 .aetherion-loading-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgb(18 18 18 / 18%);
-  -webkit-backdrop-filter: blur(13px) saturate(82%);
-  backdrop-filter: blur(13px) saturate(82%);
-  animation: aetherion-loading-fade-in 220ms ease-out both;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  min-height: 100dvh !important;
+  padding: 20px !important;
+  background: rgb(245 245 245 / 48%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(85%) !important;
+  backdrop-filter: blur(12px) saturate(85%) !important;
+  animation: aetherion-loader-appear 180ms ease-out both;
 }
-.aetherion-loading-card {
-  display: flex;
-  min-width: 218px;
-  flex-direction: column;
-  align-items: center;
-  padding: 27px 30px 23px;
-  border: 1px solid rgb(255 255 255 / 42%);
-  border-radius: 23px;
-  background: rgb(255 255 255 / 68%);
-  box-shadow: 0 18px 60px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 65%);
-  -webkit-backdrop-filter: blur(22px);
-  backdrop-filter: blur(22px);
+.aetherion-loading-spinner {
+  position: relative !important;
+  display: block !important;
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  height: 58px !important;
 }
-.aetherion-loading-mark {
-  position: relative;
-  display: grid;
-  width: 66px;
-  height: 66px;
-  place-items: center;
-  margin-bottom: 17px;
+.aetherion-spinner-ring {
+  position: absolute !important;
+  display: block !important;
+  border: 2px solid transparent !important;
+  border-radius: 50% !important;
+  animation: aetherion-loader-spin 1.35s linear infinite;
 }
-.aetherion-loading-core {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid rgb(35 35 35 / 18%);
-  border-radius: 11px;
-  background: #242424;
-  color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.08em;
-  box-shadow: 0 4px 13px rgb(0 0 0 / 18%);
+.aetherion-spinner-ring-one {
+  inset: 0 !important;
+  border-top-color: #252525 !important;
+  border-right-color: rgb(37 37 37 / 14%) !important;
 }
-.aetherion-loading-orbit {
-  position: absolute;
-  inset: 3px;
-  border: 1px solid rgb(40 40 40 / 15%);
-  border-radius: 50%;
-  animation: aetherion-loading-orbit 3.2s linear infinite;
-}
-.aetherion-loading-orbit-one {
-  border-top-color: #242424;
-  border-right-color: transparent;
-}
-.aetherion-loading-orbit-two {
-  inset: 10px -2px;
-  transform: rotate(58deg);
-  animation-duration: 2.4s;
+.aetherion-spinner-ring-two {
+  inset: 8px !important;
+  border-bottom-color: #656565 !important;
+  border-left-color: rgb(101 101 101 / 15%) !important;
   animation-direction: reverse;
-  border-bottom-color: #555;
-  border-left-color: transparent;
+  animation-duration: 1.05s;
 }
-.aetherion-loading-orbit-three {
-  inset: -3px 13px;
-  transform: rotate(-42deg);
-  animation-duration: 3.8s;
-  border-right-color: #777;
-  border-top-color: transparent;
+.aetherion-spinner-ring-three {
+  inset: 17px !important;
+  border-top-color: #929292 !important;
+  border-right-color: transparent !important;
+  animation-duration: 1.7s;
 }
-.aetherion-loading-wordmark {
-  color: #252525;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
+.aetherion-spinner-center {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: #292929 !important;
+  transform: translate(-50%, -50%) !important;
 }
-.aetherion-loading-caption {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  color: #686868;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 11px;
-  letter-spacing: 0.015em;
-}
-.aetherion-loading-dots {
-  display: inline-flex;
-  gap: 3px;
-}
-.aetherion-loading-dots i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: aetherion-loading-pulse 1.05s ease-in-out infinite;
-}
-.aetherion-loading-dots i:nth-child(2) { animation-delay: 140ms; }
-.aetherion-loading-dots i:nth-child(3) { animation-delay: 280ms; }
 html[data-aetherion-theme="night"] .aetherion-loading-overlay {
-  background: rgb(0 0 0 / 30%);
+  background: rgb(12 13 12 / 48%) !important;
 }
-html[data-aetherion-theme="night"] .aetherion-loading-card {
-  border-color: rgb(255 255 255 / 13%);
-  background: rgb(34 35 34 / 72%);
-  box-shadow: 0 18px 60px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 7%);
+html[data-aetherion-theme="night"] .aetherion-spinner-ring-one {
+  border-top-color: #eeeeea !important;
+  border-right-color: rgb(238 238 234 / 16%) !important;
 }
-html[data-aetherion-theme="night"] .aetherion-loading-core {
-  border-color: rgb(255 255 255 / 18%);
-  background: #e8e8e3;
-  color: #20211f;
+html[data-aetherion-theme="night"] .aetherion-spinner-ring-two {
+  border-bottom-color: #b9bab4 !important;
+  border-left-color: rgb(185 186 180 / 16%) !important;
 }
-html[data-aetherion-theme="night"] .aetherion-loading-orbit {
-  border-color: rgb(235 235 230 / 17%);
+html[data-aetherion-theme="night"] .aetherion-spinner-ring-three {
+  border-top-color: #858780 !important;
 }
-html[data-aetherion-theme="night"] .aetherion-loading-orbit-one {
-  border-top-color: #ededed;
-  border-right-color: transparent;
+html[data-aetherion-theme="night"] .aetherion-spinner-center {
+  background: #eeeeea !important;
 }
-html[data-aetherion-theme="night"] .aetherion-loading-orbit-two {
-  border-bottom-color: #c8c8c3;
-  border-left-color: transparent;
+@keyframes aetherion-loader-spin {
+  to { transform: rotate(360deg); }
 }
-html[data-aetherion-theme="night"] .aetherion-loading-orbit-three {
-  border-right-color: #a6a6a0;
-  border-top-color: transparent;
-}
-html[data-aetherion-theme="night"] .aetherion-loading-wordmark {
-  color: #f0f0eb;
-}
-html[data-aetherion-theme="night"] .aetherion-loading-caption {
-  color: #b7b7b0;
-}
-@keyframes aetherion-loading-orbit {
-  to { rotate: 360deg; }
-}
-@keyframes aetherion-loading-pulse {
-  0%, 70%, 100% { opacity: 0.28; transform: translateY(0); }
-  35% { opacity: 1; transform: translateY(-2px); }
-}
-@keyframes aetherion-loading-fade-in {
+@keyframes aetherion-loader-appear {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .aetherion-loading-overlay,
-  .aetherion-loading-orbit,
-  .aetherion-loading-dots i {
+  .aetherion-spinner-ring {
     animation: none !important;
   }
 }
