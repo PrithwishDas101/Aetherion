@@ -9,6 +9,7 @@ const ids = {
   outsider: "000000000000000000000003",
   chat: "00000000000000000000000a",
   message: "000000000000000000000011",
+  previousMessage: "000000000000000000000012",
 };
 const originals = { findById: Message.findById, findOne: Message.findOne, chatFindOne: Chat.findOne };
 const response = () => ({
@@ -24,14 +25,39 @@ const makeMessage = () => ({
   async populate() { return this; },
 });
 let message = makeMessage();
+const previousMessage = {
+  _id: ids.previousMessage,
+  chatId: ids.chat,
+  sender: ids.sender,
+  type: "text",
+  text: "niga",
+  deletedFor: [],
+  deletedForEveryone: false,
+};
 Chat.findOne = async (query) => (
   String(query._id) === ids.chat &&
   [ids.sender, ids.recipient].includes(String(query.members))
     ? { _id: ids.chat }
     : null
 );
-Message.findOne = async (query) => String(query._id) === ids.message &&
-  String(query.sender) === ids.sender && !message.deletedForEveryone ? message : null;
+Message.findOne = (query) => {
+  if (query.chatId) {
+    return {
+      sort: async () =>
+        message.deletedFor?.some((id) => String(id) === ids.recipient)
+          ? previousMessage
+          : message,
+    };
+  }
+
+  return Promise.resolve(
+    String(query._id) === ids.message &&
+    String(query.sender) === ids.sender &&
+    !message.deletedForEveryone
+      ? message
+      : null,
+  );
+};
 Message.findById = async (id) => String(id) === ids.message ? message : null;
 
 try {
@@ -65,6 +91,8 @@ try {
   await deleteMessage({ params: { messageId: ids.message }, body: { scope: "me" }, user: { userId: ids.recipient } }, deleteMe);
   assert.equal(deleteMe.statusCode, 200);
   assert.ok(message.deletedFor.some((id) => String(id) === ids.recipient));
+  assert.equal(deleteMe.body.lastMessagePreview?._id, ids.previousMessage);
+  assert.equal(deleteMe.body.lastMessagePreview?.text, "niga");
 
   const forbiddenGlobalDelete = response();
   await deleteMessage({ params: { messageId: ids.message }, body: { scope: "everyone" }, user: { userId: ids.recipient } }, forbiddenGlobalDelete);
