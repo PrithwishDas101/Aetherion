@@ -14,6 +14,7 @@ import {
   setBootstrapReady,
 } from "../redux/userSlice.js";
 import socket from "../sockets/socket.js";
+import Login from "../pages/Login.jsx";
 
 function ProtectedRoute() {
   const dispatch = useDispatch();
@@ -129,7 +130,7 @@ function ProtectedRoute() {
   }, [bootstrapReady, dispatch, navigate]);
 
   if (authStatus !== "authenticated") {
-    return null;
+    return <Login />;
   }
 
   return <Outlet />;
