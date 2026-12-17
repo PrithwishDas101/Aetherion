@@ -19,7 +19,7 @@ import {
   createPoll,
   voteOnPoll,
 } from "../apiCalls/pollApi.js";
-import { clearUnreadMessage, createChat } from "../apiCalls/chatApi.js";
+import { clearUnreadMessage, createChat, getAllChats } from "../apiCalls/chatApi.js";
 import { setAllChats, setSelectedChat, setChatMessages } from "../redux/userSlice.js";
 import {
   logSafeClientDiagnostic,
@@ -1285,6 +1285,12 @@ const Chat = ({ socket }) => {
         updateLastMessagePreview(result.data);
       }
 
+      if (scope === "me" && succeeded.length) {
+        // Bulk requests run concurrently, so refresh once all deletions finish
+        // to avoid applying an out-of-date per-request preview.
+        await refreshCurrentChatPreview();
+      }
+
       if (failed.length) {
         const failedMessages = failed
           .map((result) => result.message)
@@ -1402,7 +1408,7 @@ const Chat = ({ socket }) => {
         return;
       }
 
-      updateLastMessagePreview(response.data);
+      updateChatLastMessagePreview(response.lastMessagePreview);
       if (scope === "everyone") {
         sendMessageChanged(socket, {
           messageId: selectedMessage._id,
@@ -1577,6 +1583,46 @@ const Chat = ({ socket }) => {
     updateChatListOnly(updatedChat);
     if (String(selectedChat?._id) === String(chatId)) {
       dispatch(setSelectedChat(updatedChat));
+    }
+  };
+
+  const updateChatLastMessagePreview = (
+    previewMessage,
+    chatId = selectedChat?._id,
+  ) => {
+    const targetChat = (allChats || []).find(
+      (chat) => String(chat._id) === String(chatId),
+    );
+    if (!targetChat) return;
+
+    const updatedChat = {
+      ...targetChat,
+      lastMessage: previewMessage || null,
+    };
+    updateChatListOnly(updatedChat);
+
+    if (String(selectedChat?._id) === String(chatId)) {
+      dispatch(setSelectedChat({
+        ...selectedChat,
+        lastMessage: previewMessage || null,
+      }));
+    }
+  };
+
+  const refreshCurrentChatPreview = async () => {
+    try {
+      const response = await getAllChats();
+      if (!response?.success || !Array.isArray(response.data)) return;
+
+      dispatch(setAllChats(response.data));
+      const refreshedSelectedChat = response.data.find(
+        (chat) => String(chat._id) === String(selectedChat?._id),
+      );
+      if (refreshedSelectedChat) {
+        dispatch(setSelectedChat(refreshedSelectedChat));
+      }
+    } catch (error) {
+      logSafeClientError("Refresh chat preview after deletion", error);
     }
   };
 
