@@ -553,7 +553,15 @@ export const deleteMessage = async (req, res) => {
       return res.status(403).json({ success: false, message: "You can only delete your own messages for everyone." });
     }
     if (message.deletedForEveryone && scope === "everyone") {
-      return res.status(200).json({ success: true, data: message });
+      const lastMessagePreview = await getLastVisibleMessageForUser(
+        message.chatId,
+        req.user.userId,
+      );
+      return res.status(200).json({
+        success: true,
+        data: message,
+        lastMessagePreview,
+      });
     }
 
     // Keep the Cloudinary identifier before clearing the message. Older audio
