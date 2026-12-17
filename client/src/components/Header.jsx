@@ -246,7 +246,7 @@ function Header() {
           className="relative flex items-center gap-[5px]"
         >
           {/* User name — desktop only */}
-          <div className="aetherion-profile-name mr-3 hidden text-[13px] font-medium text-[#404040] sm:block">
+          <div className="aetherion-profile-name mr-3 hidden text-[14px] font-medium text-[#404040] sm:block">
             {user?.firstName} {user?.lastName}
           </div>
 
@@ -316,9 +316,6 @@ function Header() {
                 <FiSearch className="h-[18px] w-[18px] shrink-0" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span>Quick search</span>
-                  <span className="mt-0.5 text-[11px] font-normal opacity-70">
-                    Pages, people & conversations
-                  </span>
                 </span>
                 <kbd className="rounded-md border border-current/15 bg-black/[0.035] px-1.5 py-1 text-[10px] font-semibold tracking-wide opacity-75">
                   {commandShortcut}
