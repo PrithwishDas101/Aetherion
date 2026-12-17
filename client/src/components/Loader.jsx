@@ -4,24 +4,13 @@ function Loader() {
       className="aetherion-loading-overlay"
       role="status"
       aria-live="polite"
-      aria-label="Aetherion is loading"
+      aria-label="Loading"
     >
-      <div className="aetherion-loading-card">
-        <div className="aetherion-loading-mark" aria-hidden="true">
-          <span className="aetherion-loading-orbit aetherion-loading-orbit-one" />
-          <span className="aetherion-loading-orbit aetherion-loading-orbit-two" />
-          <span className="aetherion-loading-orbit aetherion-loading-orbit-three" />
-          <span className="aetherion-loading-core">A</span>
-        </div>
-        <p className="aetherion-loading-wordmark">AETHERION</p>
-        <div className="aetherion-loading-caption">
-          <span>Preparing your space</span>
-          <span className="aetherion-loading-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        </div>
+      <div className="aetherion-loading-spinner" aria-hidden="true">
+        <span className="aetherion-spinner-ring aetherion-spinner-ring-one" />
+        <span className="aetherion-spinner-ring aetherion-spinner-ring-two" />
+        <span className="aetherion-spinner-ring aetherion-spinner-ring-three" />
+        <span className="aetherion-spinner-center" />
       </div>
     </div>
   );
