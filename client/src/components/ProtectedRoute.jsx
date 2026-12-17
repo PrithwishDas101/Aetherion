@@ -14,7 +14,6 @@ import {
   setBootstrapReady,
 } from "../redux/userSlice.js";
 import socket from "../sockets/socket.js";
-import Login from "../pages/Login.jsx";
 
 function ProtectedRoute() {
   const dispatch = useDispatch();
@@ -129,10 +128,12 @@ function ProtectedRoute() {
     };
   }, [bootstrapReady, dispatch, navigate]);
 
-  if (authStatus !== "authenticated") {
-    return <Login />;
+  if (authStatus === "unauthenticated") {
+    return null;
   }
 
+  // Keep the current URL's actual page mounted beneath the global loader
+  // while session/bootstrap requests are in progress.
   return <Outlet />;
 }
 
