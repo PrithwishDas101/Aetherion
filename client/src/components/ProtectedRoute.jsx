@@ -62,7 +62,7 @@ function ProtectedRoute() {
         if (!response?.success) {
           if (response?.status === 401 || response?.status === 403) {
             invalidateSession();
-            toast.error(response.message || "Your session has expired.");
+            toast.error("You were logged out");
           } else {
             setAuthStatus("unavailable");
             toast.error(
@@ -90,7 +90,7 @@ function ProtectedRoute() {
           chatsResponse?.status === 403
         ) {
           invalidateSession();
-          toast.error("Your session has expired.");
+          toast.error("You were logged out");
           return;
         }
 
