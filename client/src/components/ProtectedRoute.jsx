@@ -15,6 +15,28 @@ import {
 } from "../redux/userSlice.js";
 import socket from "../sockets/socket.js";
 
+const showLoggedOutToast = () =>
+  toast.custom(
+    () => (
+      <div
+        role="status"
+        style={{
+          background: "var(--toast-bg, #ffffff)",
+          color: "var(--toast-color, #242424)",
+          border: "1px solid rgba(128, 128, 128, 0.18)",
+          borderRadius: "12px",
+          padding: "12px 16px",
+          fontSize: "14px",
+          fontWeight: 500,
+          boxShadow: "0 8px 28px rgba(0, 0, 0, 0.12)",
+        }}
+      >
+        You were logged out
+      </div>
+    ),
+    { duration: 3000 },
+  );
+
 function ProtectedRoute() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -62,7 +84,7 @@ function ProtectedRoute() {
         if (!response?.success) {
           if (response?.status === 401 || response?.status === 403) {
             invalidateSession();
-            toast.error("You were logged out");
+            showLoggedOutToast();
           } else {
             setAuthStatus("unavailable");
             toast.error(
@@ -90,7 +112,7 @@ function ProtectedRoute() {
           chatsResponse?.status === 403
         ) {
           invalidateSession();
-          toast.error("You were logged out");
+          showLoggedOutToast();
           return;
         }
 
