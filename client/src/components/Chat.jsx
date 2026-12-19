@@ -116,6 +116,7 @@ const Chat = ({ socket }) => {
   const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
   const [allMessages, setAllMessages] = useState([]);
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
+  const [messagesLoadedForChatId, setMessagesLoadedForChatId] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const [voiceRecordingStatus, setVoiceRecordingStatus] = useState("idle");
   const [voiceRecordingSeconds, setVoiceRecordingSeconds] = useState(0);
@@ -141,10 +142,14 @@ const Chat = ({ socket }) => {
 
   const messageInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
+  const selectedChatRef = useRef(selectedChat);
+  selectedChatRef.current = selectedChat;
 
   const typingTimeout = useRef(null);
   const highlightTimeoutRef = useRef(null);
   const messageRequestIdRef = useRef(0);
+  const messagesFetchingByChatRef = useRef(new Set());
+  const socketMessagesDuringFetchRef = useRef({});
 
   const messageRefs = useRef({});
   const temporaryMediaUrlsRef = useRef(new Set());
@@ -323,16 +328,18 @@ const Chat = ({ socket }) => {
     });
   });
 
-  // CLEAR UNREAD MESSAGES
+  // CLEAR UNREAD MESSAGES once the current user has reached the latest messages.
   const clearUnreadMessages = async () => {
-    if (!selectedChat?._id || isClearingUnreadRef.current) {
+    const chatId = String(selectedChatRef.current?._id || "");
+
+    if (!chatId || isClearingUnreadRef.current) {
       return;
     }
 
     isClearingUnreadRef.current = true;
 
     try {
-      const response = await clearUnreadMessage(selectedChat._id);
+      const response = await clearUnreadMessage(chatId);
 
       if (!response?.success) {
         console.error("Unable to clear unread messages.");
@@ -340,8 +347,13 @@ const Chat = ({ socket }) => {
       }
 
       if (response?.data) {
-        // Clearing unread state must never change which chat is selected.
         updateChatListOnly(response.data);
+
+        // The request may finish after the user switches conversations. Only
+        // refresh selectedChat when the same conversation is still active.
+        if (String(selectedChatRef.current?._id) === chatId) {
+          dispatch(setSelectedChat(response.data));
+        }
       }
     } catch (error) {
       logSafeClientError("Clear unread messages", error);
@@ -399,6 +411,17 @@ const Chat = ({ socket }) => {
     isNearBottomRef.current = isNearBottom;
 
     setShowScrollToBottom(!isNearBottom);
+
+    // Do not mark messages read merely because the unread-first position is
+    // mounted. The user must actually reach the end of the loaded timeline.
+    if (
+      distanceFromBottom <= 24 &&
+      unreadMessageCount > 0 &&
+      hasInitialScrolledRef.current &&
+      messagesLoadedForChatId === String(selectedChat?._id)
+    ) {
+      clearUnreadMessages();
+    }
   };
 
   // CAMERA
@@ -2561,9 +2584,16 @@ const Chat = ({ socket }) => {
 
   // FETCH MESSAGES
   const getMessages = async ({ chatId, requestId, signal }) => {
-    const cachedEntry = messagesByChat?.[String(chatId)];
+    const chatKey = String(chatId);
+    const pendingSocketMessages = new Map();
+    socketMessagesDuringFetchRef.current[chatKey] = pendingSocketMessages;
+    messagesFetchingByChatRef.current.add(chatKey);
+
+    const cachedEntry = messagesByChat?.[chatKey];
 
     if (cachedEntry) {
+      // Keep cached content visible, but do not calculate the initial scroll
+      // position until the fresh server history has finished loading.
       setAllMessages(cachedEntry.messages || []);
       setIsMessagesLoading(false);
     } else {
@@ -2580,7 +2610,35 @@ const Chat = ({ socket }) => {
       }
 
       if (response?.success) {
-        const messages = response.data || [];
+        const mergedMessagesById = new Map();
+
+        for (const currentMessage of response.data || []) {
+          if (currentMessage?._id) {
+            mergedMessagesById.set(String(currentMessage._id), currentMessage);
+          }
+        }
+
+        // A message can arrive over Socket.IO after the server query has
+        // started but before its HTTP response reaches the client. Preserve
+        // those live events so the response cannot replace the actual latest
+        // message with an older snapshot.
+        for (const [messageId, socketMessage] of pendingSocketMessages) {
+          if (!mergedMessagesById.has(messageId)) {
+            mergedMessagesById.set(messageId, socketMessage);
+          }
+        }
+
+        const messages = [...mergedMessagesById.values()].sort((first, second) => {
+          const dateDifference =
+            new Date(first.createdAt || 0).getTime() -
+            new Date(second.createdAt || 0).getTime();
+
+          if (dateDifference !== 0) {
+            return dateDifference;
+          }
+
+          return String(first._id).localeCompare(String(second._id));
+        });
 
         // Background refreshes may still populate their own chat cache,
         // but only the latest request may update the visible conversation.
@@ -2605,8 +2663,14 @@ const Chat = ({ socket }) => {
       logSafeClientError("Get messages", error);
       toast.error("Unable to fetch messages.");
     } finally {
+      if (socketMessagesDuringFetchRef.current[chatKey] === pendingSocketMessages) {
+        delete socketMessagesDuringFetchRef.current[chatKey];
+        messagesFetchingByChatRef.current.delete(chatKey);
+      }
+
       if (messageRequestIdRef.current === requestId) {
         setIsMessagesLoading(false);
+        setMessagesLoadedForChatId(chatKey);
       }
     }
   };
@@ -2687,6 +2751,7 @@ const Chat = ({ socket }) => {
 
     setAllMessages(Array.isArray(cachedMessages) ? cachedMessages : []);
     setIsMessagesLoading(!Array.isArray(cachedMessages));
+    setMessagesLoadedForChatId(null);
     setNewMessagesState(0, null);
     setReplyingTo(null);
   }, [selectedChat?._id]);
@@ -2769,6 +2834,7 @@ const Chat = ({ socket }) => {
   useEffect(() => {
     if (
       !selectedChat?._id ||
+      messagesLoadedForChatId !== String(selectedChat._id) ||
       hasInitialScrolledRef.current ||
       allMessages.length === 0
     ) {
@@ -2796,10 +2862,26 @@ const Chat = ({ socket }) => {
           return;
         }
 
-        const firstUnreadIndex = Math.max(
-          0,
-          allMessages.length - initialUnreadCount,
-        );
+        // Message.read is the actual per-message read state. Use it to locate
+        // the unread boundary instead of assuming every unread item occupies
+        // the final N array positions (which can be wrong with cache refreshes,
+        // sent messages interleaved in the timeline, or hidden messages).
+        const firstUnreadByReadState = allMessages.findIndex((currentMessage) => {
+          const senderId =
+            typeof currentMessage.sender === "object"
+              ? currentMessage.sender?._id
+              : currentMessage.sender;
+
+          return (
+            String(senderId) !== String(user?._id) &&
+            currentMessage.read === false
+          );
+        });
+
+        const firstUnreadIndex =
+          firstUnreadByReadState >= 0
+            ? firstUnreadByReadState
+            : Math.max(0, allMessages.length - initialUnreadCount);
 
         const firstUnreadMessage = allMessages[firstUnreadIndex];
 
@@ -2834,7 +2916,7 @@ const Chat = ({ socket }) => {
         previousMessageCountRef.current = allMessages.length;
       });
     });
-  }, [selectedChat?._id, allMessages.length]);
+  }, [selectedChat?._id, allMessages.length, messagesLoadedForChatId]);
 
   // KEEP BOTTOM STABLE WHEN MEDIA LOADS
   useEffect(() => {
@@ -2942,6 +3024,15 @@ const Chat = ({ socket }) => {
 
       const incomingChatId = String(data.message.chatId);
       const activeChatId = String(selectedChat?._id || "");
+
+      if (messagesFetchingByChatRef.current.has(incomingChatId)) {
+        const pendingMessages =
+          socketMessagesDuringFetchRef.current[incomingChatId];
+
+        if (pendingMessages && data.message?._id) {
+          pendingMessages.set(String(data.message._id), data.message);
+        }
+      }
 
       if (incomingChatId !== activeChatId) {
         syncIncomingChat(data.chat);
