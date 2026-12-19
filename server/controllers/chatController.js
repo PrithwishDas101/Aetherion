@@ -217,58 +217,68 @@ export const clearUnreadMessages = async (req, res) => {
     }
 
     const userId = String(req.user.userId);
+    const unreadField = `unreadMessageCount.${userId}`;
+    let updatedChat;
 
-    const chat = await Chat.findOne({
-      _id: chatId,
+    // Mark the messages and reset the counter in one transaction. Sending a
+    // message also writes the Chat document in a transaction, so concurrent
+    // sends either happen before this read (and are marked read) or after it
+    // (and remain unread with their counter increment intact).
+    const session = await mongoose.startSession();
 
-      members: userId,
-    });
+    try {
+      await session.withTransaction(async () => {
+        const chat = await Chat.findOne({
+          _id: chatId,
+          members: userId,
+        }).session(session);
 
-    if (!chat) {
+        if (!chat) {
+          return;
+        }
+
+        await Message.updateMany(
+          {
+            chatId,
+            sender: { $ne: userId },
+            read: false,
+          },
+          {
+            $set: { read: true },
+          },
+          { session },
+        );
+
+        updatedChat = await Chat.findByIdAndUpdate(
+          chatId,
+          {
+            $set: {
+              [unreadField]: 0,
+            },
+          },
+          {
+            returnDocument: "after",
+            timestamps: false,
+            session,
+          },
+        );
+
+        if (!updatedChat) {
+          throw new Error("Chat disappeared while clearing unread messages.");
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    if (!updatedChat) {
       return res.status(404).json({
         success: false,
-
         message: "Chat not found.",
       });
     }
 
-    await Message.updateMany(
-      {
-        chatId,
-
-        sender: {
-          $ne: userId,
-        },
-
-        read: false,
-      },
-
-      {
-        $set: {
-          read: true,
-        },
-      },
-    );
-
-    const unreadField = `unreadMessageCount.${userId}`;
-
-    const updatedChat = await Chat.findByIdAndUpdate(
-      chatId,
-
-      {
-        $set: {
-          [unreadField]: 0,
-        },
-      },
-
-      {
-        returnDocument: "after",
-
-        timestamps: false,
-      },
-    )
-      .populate("members");
-
+    await updatedChat.populate("members");
     updatedChat.lastMessage = await getLastVisibleMessageForUser(
       chatId,
       userId,
