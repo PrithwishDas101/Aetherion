@@ -670,7 +670,6 @@ html[data-aetherion-theme="night"]
   background: var(--home-hover);
 }
 .aetherion-home .aetherion-chat-panel > .scrollbar-aetherion-light {
-  scroll-behavior: smooth;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
