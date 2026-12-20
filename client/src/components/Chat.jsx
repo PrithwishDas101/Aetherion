@@ -295,10 +295,40 @@ const Chat = ({ socket }) => {
       return;
     }
 
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior,
-    });
+    if (behavior === "smooth") {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+      return;
+    }
+
+    // Initial positioning must be deterministic; CSS smooth scrolling should
+    // not turn an initial jump into an interruptible animation.
+    container.scrollTop = container.scrollHeight;
+  };
+
+  const scrollMessageToTop = (messageElement) => {
+    const container = messagesContainerRef.current;
+
+    if (!container || !messageElement) {
+      return false;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const messageRect = messageElement.getBoundingClientRect();
+    const containerStyle = window.getComputedStyle(container);
+    const topPadding = Number.parseFloat(containerStyle.paddingTop) || 0;
+    const offset =
+      messageRect.top -
+      containerRect.top -
+      container.clientTop -
+      topPadding;
+
+    // Set scrollTop on the actual chat scroller instead of scrollIntoView,
+    // which may scroll outer ancestors and obey CSS smooth-scroll settings.
+    container.scrollTop = Math.max(0, container.scrollTop + offset);
+    return true;
   };
 
   const setNewMessagesState = (count, firstMessageId = null) => {
@@ -370,26 +400,9 @@ const Chat = ({ socket }) => {
     newMessageCountRef.current = 0;
     setNewMessageCount(0);
     setFirstNewMessageId(null);
+    // Leaving a conversation is not proof that the user read its latest
+    // messages. The unread counter is cleared only after reaching the bottom.
     dispatch(setSelectedChat(null));
-
-    if (chatId) {
-      clearUnreadMessage(chatId)
-        .then((response) => {
-          logSafeClientDiagnostic("Leave chat unread clear completed", {
-            chatId,
-            success: response?.success,
-          });
-
-          if (response?.success && response?.data) {
-            // This request belongs to the chat we just left. Its completion
-            // must not resurrect that chat after the user selects another one.
-            updateChatListOnly(response.data);
-          }
-        })
-        .catch((error) => {
-          logSafeClientError("Leave chat unread clear", error);
-        });
-    }
   };
 
   const handleMessagesScroll = () => {
@@ -2862,28 +2875,34 @@ const Chat = ({ socket }) => {
           return;
         }
 
-        // Message.read is the actual per-message read state. Use it to locate
-        // the unread boundary instead of assuming every unread item occupies
-        // the final N array positions (which can be wrong with cache refreshes,
-        // sent messages interleaved in the timeline, or hidden messages).
-        const firstUnreadByReadState = allMessages.findIndex((currentMessage) => {
+        // unreadMessageCount counts messages from the other participant, not
+        // every item in the timeline. Find the oldest of the last N incoming
+        // messages so outgoing messages interleaved between them cannot shift
+        // the initial position into the middle of the unread batch.
+        const incomingMessageIndexes = [];
+
+        allMessages.forEach((currentMessage, index) => {
           const senderId =
             typeof currentMessage.sender === "object"
               ? currentMessage.sender?._id
               : currentMessage.sender;
 
-          return (
-            String(senderId) !== String(user?._id) &&
-            currentMessage.read === false
-          );
+          if (String(senderId) !== String(user?._id)) {
+            incomingMessageIndexes.push(index);
+          }
         });
 
+        const firstUnreadIncomingOffset = Math.max(
+          0,
+          incomingMessageIndexes.length - initialUnreadCount,
+        );
         const firstUnreadIndex =
-          firstUnreadByReadState >= 0
-            ? firstUnreadByReadState
-            : Math.max(0, allMessages.length - initialUnreadCount);
+          incomingMessageIndexes[firstUnreadIncomingOffset];
 
-        const firstUnreadMessage = allMessages[firstUnreadIndex];
+        const firstUnreadMessage =
+          firstUnreadIndex === undefined
+            ? null
+            : allMessages[firstUnreadIndex];
 
         if (firstUnreadMessage?._id) {
           const firstUnreadElement =
@@ -2897,13 +2916,14 @@ const Chat = ({ socket }) => {
             String(firstUnreadMessage._id),
           );
 
-          if (firstUnreadElement) {
-            firstUnreadElement.scrollIntoView({
-              behavior: "auto",
-              block: "start",
-            });
-          } else {
-            container.scrollTop = container.scrollHeight;
+          if (!scrollMessageToTop(firstUnreadElement)) {
+            // The message list is already committed before this effect runs;
+            // keep the initial-scroll guard open if its ref is unexpectedly
+            // unavailable so the effect can retry on the next render.
+            dividerVisibleRef.current = false;
+            setDividerVisible(false);
+            setNewMessagesState(0, null);
+            return;
           }
 
           isNearBottomRef.current = false;
