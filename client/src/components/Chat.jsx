@@ -2767,6 +2767,15 @@ const Chat = ({ socket }) => {
     setReplyingTo(null);
   }, [selectedChat?._id]);
 
+  // Keep the initial unread batch current while the history request is still
+  // pending. New Socket.IO messages can update the selected chat's counter
+  // before the first-position calculation runs.
+  useLayoutEffect(() => {
+    if (!hasInitialScrolledRef.current && selectedChat?._id) {
+      initialUnreadCountRef.current = unreadMessageCount;
+    }
+  }, [selectedChat?._id, unreadMessageCount]);
+
   // LOAD CHAT
   useEffect(() => {
     const requestId = ++messageRequestIdRef.current;
