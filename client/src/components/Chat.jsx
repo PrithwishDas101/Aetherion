@@ -393,8 +393,6 @@ const Chat = ({ socket }) => {
   };
 
   const leaveChat = () => {
-    const chatId = selectedChat?._id;
-
     dividerVisibleRef.current = false;
     setDividerVisible(false);
     newMessageCountRef.current = 0;
