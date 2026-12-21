@@ -118,7 +118,10 @@ const Chat = ({ socket }) => {
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
   // Cached history can be positioned immediately; this is separate from the
   // server-loaded state used before acknowledging messages as read.
-  const [messagesReadyForInitialPositionChatId, setMessagesReadyForInitialPositionChatId] = useState(null);
+  const [
+    messagesReadyForInitialPositionChatId,
+    setMessagesReadyForInitialPositionChatId,
+  ] = useState(null);
   const [messagesLoadedForChatId, setMessagesLoadedForChatId] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const [voiceRecordingStatus, setVoiceRecordingStatus] = useState("idle");
@@ -2606,8 +2609,9 @@ const Chat = ({ socket }) => {
     const cachedEntry = messagesByChat?.[chatKey];
 
     if (cachedEntry) {
-      // Keep cached content visible, but do not calculate the initial scroll
-      // position until the fresh server history has finished loading.
+      // Keep cached content visible and position it immediately. The fresh
+      // server history below is a background reconciliation, not a prerequisite
+      // for showing the conversation at its correct scroll position.
       setAllMessages(cachedEntry.messages || []);
       setIsMessagesLoading(false);
     } else {
