@@ -116,6 +116,9 @@ const Chat = ({ socket }) => {
   const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
   const [allMessages, setAllMessages] = useState([]);
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
+  // Cached history can be positioned immediately; this is separate from the
+  // server-loaded state used before acknowledging messages as read.
+  const [messagesReadyForInitialPositionChatId, setMessagesReadyForInitialPositionChatId] = useState(null);
   const [messagesLoadedForChatId, setMessagesLoadedForChatId] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const [voiceRecordingStatus, setVoiceRecordingStatus] = useState("idle");
@@ -2682,6 +2685,7 @@ const Chat = ({ socket }) => {
       if (messageRequestIdRef.current === requestId) {
         setIsMessagesLoading(false);
         setMessagesLoadedForChatId(chatKey);
+        setMessagesReadyForInitialPositionChatId(chatKey);
       }
     }
   };
@@ -2762,6 +2766,11 @@ const Chat = ({ socket }) => {
 
     setAllMessages(Array.isArray(cachedMessages) ? cachedMessages : []);
     setIsMessagesLoading(!Array.isArray(cachedMessages));
+    // A valid cache is enough to render and position the chat immediately.
+    // The network refresh continues in the background.
+    setMessagesReadyForInitialPositionChatId(
+      Array.isArray(cachedMessages) ? String(selectedChat._id) : null,
+    );
     setMessagesLoadedForChatId(null);
     setNewMessagesState(0, null);
     setReplyingTo(null);
@@ -2851,99 +2860,97 @@ const Chat = ({ socket }) => {
   ]);
 
   // INITIAL POSITION
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       !selectedChat?._id ||
-      messagesLoadedForChatId !== String(selectedChat._id) ||
+      messagesReadyForInitialPositionChatId !== String(selectedChat._id) ||
       hasInitialScrolledRef.current ||
       allMessages.length === 0
     ) {
       return;
     }
 
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const container = messagesContainerRef.current;
+    // Run before paint so a cached conversation never flashes from its top
+    // while the background network refresh is still in flight.
+    const container = messagesContainerRef.current;
 
-        if (!container) {
-          return;
-        }
+    if (!container) {
+      return;
+    }
 
-        const initialUnreadCount = Number(initialUnreadCountRef.current) || 0;
+    const initialUnreadCount = Number(initialUnreadCountRef.current) || 0;
 
-        // NORMAL CHAT: No unread messages → go directly to bottom.
-        if (initialUnreadCount <= 0) {
-          scrollToBottom("auto");
+    // NORMAL CHAT: No unread messages → go directly to bottom.
+    if (initialUnreadCount <= 0) {
+      scrollToBottom("auto");
 
-          hasInitialScrolledRef.current = true;
-          previousMessageCountRef.current = allMessages.length;
-          isNearBottomRef.current = true;
+      hasInitialScrolledRef.current = true;
+      previousMessageCountRef.current = allMessages.length;
+      isNearBottomRef.current = true;
 
-          return;
-        }
+      return;
+    }
 
-        // unreadMessageCount counts messages from the other participant, not
-        // every item in the timeline. Find the oldest of the last N incoming
-        // messages so outgoing messages interleaved between them cannot shift
-        // the initial position into the middle of the unread batch.
-        const incomingMessageIndexes = [];
+    // unreadMessageCount counts messages from the other participant, not
+    // every item in the timeline. Find the oldest of the last N incoming
+    // messages so outgoing messages interleaved between them cannot shift
+    // the initial position into the middle of the unread batch.
+    const incomingMessageIndexes = [];
 
-        allMessages.forEach((currentMessage, index) => {
-          const senderId =
-            typeof currentMessage.sender === "object"
-              ? currentMessage.sender?._id
-              : currentMessage.sender;
+    allMessages.forEach((currentMessage, index) => {
+      const senderId =
+        typeof currentMessage.sender === "object"
+          ? currentMessage.sender?._id
+          : currentMessage.sender;
 
-          if (String(senderId) !== String(user?._id)) {
-            incomingMessageIndexes.push(index);
-          }
-        });
-
-        const firstUnreadIncomingOffset = Math.max(
-          0,
-          incomingMessageIndexes.length - initialUnreadCount,
-        );
-        const firstUnreadIndex =
-          incomingMessageIndexes[firstUnreadIncomingOffset];
-
-        const firstUnreadMessage =
-          firstUnreadIndex === undefined
-            ? null
-            : allMessages[firstUnreadIndex];
-
-        if (firstUnreadMessage?._id) {
-          const firstUnreadElement =
-            messageRefs.current[String(firstUnreadMessage._id)];
-
-          dividerVisibleRef.current = true;
-          setDividerVisible(true);
-
-          setNewMessagesState(
-            Math.min(initialUnreadCount, allMessages.length),
-            String(firstUnreadMessage._id),
-          );
-
-          if (!scrollMessageToTop(firstUnreadElement)) {
-            // The message list is already committed before this effect runs;
-            // keep the initial-scroll guard open if its ref is unexpectedly
-            // unavailable so the effect can retry on the next render.
-            dividerVisibleRef.current = false;
-            setDividerVisible(false);
-            setNewMessagesState(0, null);
-            return;
-          }
-
-          isNearBottomRef.current = false;
-        } else {
-          scrollToBottom("auto");
-          isNearBottomRef.current = true;
-        }
-
-        hasInitialScrolledRef.current = true;
-        previousMessageCountRef.current = allMessages.length;
-      });
+      if (String(senderId) !== String(user?._id)) {
+        incomingMessageIndexes.push(index);
+      }
     });
-  }, [selectedChat?._id, allMessages.length, messagesLoadedForChatId]);
+
+    const firstUnreadIncomingOffset = Math.max(
+      0,
+      incomingMessageIndexes.length - initialUnreadCount,
+    );
+    const firstUnreadIndex =
+      incomingMessageIndexes[firstUnreadIncomingOffset];
+
+    const firstUnreadMessage =
+      firstUnreadIndex === undefined
+        ? null
+        : allMessages[firstUnreadIndex];
+
+    if (firstUnreadMessage?._id) {
+      const firstUnreadElement =
+        messageRefs.current[String(firstUnreadMessage._id)];
+
+      dividerVisibleRef.current = true;
+      setDividerVisible(true);
+
+      setNewMessagesState(
+        Math.min(initialUnreadCount, allMessages.length),
+        String(firstUnreadMessage._id),
+      );
+
+      if (!scrollMessageToTop(firstUnreadElement)) {
+        // The message list is already committed before this effect runs;
+        // keep the initial-scroll guard open if its ref is unexpectedly
+        // unavailable so the effect can retry on the next render.
+        dividerVisibleRef.current = false;
+        setDividerVisible(false);
+        setNewMessagesState(0, null);
+        return;
+      }
+
+      isNearBottomRef.current = false;
+    } else {
+      scrollToBottom("auto");
+      isNearBottomRef.current = true;
+    }
+
+    hasInitialScrolledRef.current = true;
+    previousMessageCountRef.current = allMessages.length;
+  }, [selectedChat?._id, allMessages.length, messagesReadyForInitialPositionChatId]);
 
   // KEEP BOTTOM STABLE WHEN MEDIA LOADS
   useEffect(() => {
