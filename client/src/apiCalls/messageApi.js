@@ -96,3 +96,20 @@ export const reactToMessage = async (messageId, emoji) => {
     );
   }
 };
+
+export const forwardMessages = async (messageIds, recipientIds) => {
+  try {
+    const response = await axiosInstance.post("/api/v1/message/forward", {
+      messageIds,
+      recipientIds,
+    });
+    return response.data;
+  } catch (error) {
+    return getApiErrorResponse(
+      error,
+      error.response
+        ? `Forward request failed (HTTP ${error.response.status}).`
+        : "Could not reach the Aetherion API. Check the server URL and connection.",
+    );
+  }
+};
