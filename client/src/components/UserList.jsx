@@ -395,9 +395,17 @@ function UserList({ searchKey, socket }) {
                         !lastMessageDeleted &&
                         isLastMessageMine &&
                         (lastMessage?.read ? (
-                          <IoCheckmarkDone className="shrink-0 text-sm text-[#737373]" />
+                          <IoCheckmarkDone
+                            className="shrink-0 text-sm text-[#53BDEB]"
+                            aria-label="Seen"
+                            title="Seen"
+                          />
                         ) : (
-                          <IoCheckmark className="shrink-0 text-sm text-[#737373]" />
+                          <IoCheckmark
+                            className="shrink-0 text-sm text-[#737373]"
+                            aria-label="Sent"
+                            title="Sent"
+                          />
                         ))}
 
                       {/* MESSAGE PREVIEW */}
