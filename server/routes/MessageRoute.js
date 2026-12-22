@@ -3,6 +3,7 @@ import express from "express";
 import { protectRoute } from "../middleware/authMiddleware.js";
 import {
   sendMessage,
+  forwardMessages,
   getAllMessages,
   editMessage,
   deleteMessage,
@@ -30,6 +31,7 @@ router.post(
   validateMessageUpload,
   sendMessage,
 );
+router.post("/forward", protectRoute, messageIpLimiter, messageUserLimiter, forwardMessages);
 router.patch("/:messageId", protectRoute, messageIpLimiter, messageUserLimiter, editMessage);
 router.delete("/:messageId", protectRoute, messageIpLimiter, messageUserLimiter, deleteMessage);
 router.post("/:messageId/star", protectRoute, messageIpLimiter, messageUserLimiter, toggleMessageStar);
