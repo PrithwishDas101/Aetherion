@@ -5,6 +5,7 @@ import {
   FiCornerUpLeft,
   FiEdit2,
   FiMoreVertical,
+  FiShare2,
   FiStar,
   FiTrash2,
 } from "react-icons/fi";
@@ -22,6 +23,7 @@ const MessageActions = ({
   onReact,
   onStar,
   onSelectMessages,
+  onForward,
   open,
   onOpenChange,
 }) => {
@@ -165,6 +167,16 @@ const MessageActions = ({
             </button>
 
             <div className="my-1 border-t border-[var(--home-border)]" />
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => choose(onForward)}
+              className={menuItemClass}
+            >
+              <span className={iconClass}><FiShare2 /></span>
+              <span>Forward message</span>
+            </button>
 
             <button
               type="button"
