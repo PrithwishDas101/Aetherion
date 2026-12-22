@@ -152,6 +152,7 @@ const messageSchema = new mongoose.Schema(
     deletedForEveryone: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
     deletedFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    forwarded: { type: Boolean, default: false },
     starred: { type: Boolean, default: false },
     starredAt: { type: Date, default: null },
     reactions: [{
