@@ -812,9 +812,17 @@ const MessageBubble = ({
                   aria-label="Sending"
                 />
               ) : message.read ? (
-                <IoCheckmarkDone className="text-sm" />
+                <IoCheckmarkDone
+                  className="text-sm text-[#53BDEB]"
+                  aria-label="Seen"
+                  title="Seen"
+                />
               ) : (
-                <IoCheckmark className="text-sm" />
+                <IoCheckmark
+                  className="text-sm"
+                  aria-label="Sent"
+                  title="Sent"
+                />
               ))}
           </div>
           {!selectionMode && !message.deletedForEveryone && (
