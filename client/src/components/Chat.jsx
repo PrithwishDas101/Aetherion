@@ -148,6 +148,7 @@ const Chat = ({ socket }) => {
 
   const messageInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
+  const messagesContentRef = useRef(null);
   const selectedChatRef = useRef(selectedChat);
   selectedChatRef.current = selectedChat;
 
@@ -2977,6 +2978,58 @@ const Chat = ({ socket }) => {
     });
   }, [allMessages]);
 
+  // Keep the latest end anchored while asynchronous media changes message
+  // heights. Only follow when the user was already at the bottom; unread-first
+  // positioning and manual history reading must remain undisturbed.
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    const content = messagesContentRef.current;
+
+    if (
+      !selectedChat?._id ||
+      !container ||
+      !content ||
+      typeof ResizeObserver === "undefined"
+    ) {
+      return undefined;
+    }
+
+    let frameId = null;
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (!hasInitialScrolledRef.current || !isNearBottomRef.current) {
+        return;
+      }
+
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+      }
+
+      frameId = requestAnimationFrame(() => {
+        frameId = null;
+
+        // The observer can fire after a chat switch or after the user starts
+        // scrolling upward. Re-check both before changing the scroll position.
+        if (
+          messagesContainerRef.current === container &&
+          isNearBottomRef.current
+        ) {
+          container.scrollTop = container.scrollHeight;
+        }
+      });
+    });
+
+    resizeObserver.observe(content);
+
+    return () => {
+      resizeObserver.disconnect();
+
+      if (frameId !== null) {
+        cancelAnimationFrame(frameId);
+      }
+    };
+  }, [selectedChat?._id]);
+
   // HANDLE NEW MESSAGES + SCROLLING
   useEffect(() => {
     if (!hasInitialScrolledRef.current) {
@@ -3349,7 +3402,10 @@ const Chat = ({ socket }) => {
         onScroll={handleMessagesScroll}
         className="aetherion-messages-scroll scrollbar-aetherion-light min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-1 py-3 sm:px-2"
       >
-        <div className="flex min-h-full min-w-0 flex-col gap-2">
+        <div
+          ref={messagesContentRef}
+          className="flex min-h-full min-w-0 flex-col gap-2"
+        >
           {/* EMPTY CHAT */}
           {isMessagesLoading && allMessages.length === 0 && (
             <div className="flex flex-1 items-center justify-center">
