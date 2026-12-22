@@ -454,6 +454,245 @@ export const sendMessage = async (req, res) => {
   }
 };
 
+// FORWARD UP TO 20 MESSAGES TO UP TO 5 RECIPIENTS
+export const forwardMessages = async (req, res) => {
+  try {
+    const senderId = String(req.user.userId);
+    const { messageIds, recipientIds } = req.body || {};
+
+    if (
+      !Array.isArray(messageIds) ||
+      messageIds.length < 1 ||
+      messageIds.length > 20 ||
+      !messageIds.every((id) => mongoose.Types.ObjectId.isValid(id)) ||
+      new Set(messageIds.map(String)).size !== messageIds.length
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Select between 1 and 20 valid messages to forward.",
+      });
+    }
+
+    if (
+      !Array.isArray(recipientIds) ||
+      recipientIds.length < 1 ||
+      recipientIds.length > 5 ||
+      !recipientIds.every((id) => mongoose.Types.ObjectId.isValid(id)) ||
+      new Set(recipientIds.map(String)).size !== recipientIds.length ||
+      recipientIds.some((id) => String(id) === senderId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose between 1 and 5 valid recipients.",
+      });
+    }
+
+    const sourceMessages = await Message.find({
+      _id: { $in: messageIds },
+      deletedForEveryone: { $ne: true },
+      deletedFor: { $ne: senderId },
+    }).sort({ createdAt: 1, _id: 1 });
+
+    if (sourceMessages.length !== messageIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: "One or more selected messages are no longer available.",
+      });
+    }
+
+    const sourceChatIds = new Set(sourceMessages.map((item) => String(item.chatId)));
+    if (sourceChatIds.size !== 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Messages must belong to the same conversation.",
+      });
+    }
+
+    const sourceChat = await Chat.findOne({
+      _id: sourceMessages[0].chatId,
+      members: senderId,
+    });
+    if (!sourceChat) {
+      return res.status(404).json({
+        success: false,
+        message: "Source conversation not found.",
+      });
+    }
+
+    const forwardableTypes = new Set([
+      "text",
+      "image",
+      "gif",
+      "video",
+      "audio",
+      "document",
+    ]);
+    if (sourceMessages.some((item) => !forwardableTypes.has(item.type))) {
+      return res.status(400).json({
+        success: false,
+        message: "Polls, locations and contact cards cannot be forwarded yet.",
+      });
+    }
+
+    const recipientObjectIds = recipientIds.map(
+      (id) => new mongoose.Types.ObjectId(String(id)),
+    );
+    const existingUsers = await User.countDocuments({
+      _id: { $in: recipientObjectIds },
+    });
+    if (existingUsers !== recipientObjectIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: "One or more recipients could not be found.",
+      });
+    }
+
+    // Resolve or create each one-to-one destination chat without changing
+    // the source conversation or its messages.
+    const destinations = [];
+    for (const recipientId of recipientIds.map(String)) {
+      const pairKey = [senderId, recipientId].sort().join(":");
+      let destinationChat =
+        (await Chat.findOne({ pairKey })) ||
+        (await Chat.findOne({
+          members: { $all: [senderId, recipientId] },
+          $expr: { $eq: [{ $size: "$members" }, 2] },
+        }));
+
+      if (!destinationChat) {
+        try {
+          destinationChat = await Chat.create({
+            members: [senderId, recipientId],
+            pairKey,
+            unreadMessageCount: new Map([
+              [senderId, 0],
+              [recipientId, 0],
+            ]),
+          });
+        } catch (error) {
+          if (error?.code !== 11000) throw error;
+          destinationChat =
+            (await Chat.findOne({ pairKey })) ||
+            (await Chat.findOne({
+              members: { $all: [senderId, recipientId] },
+              $expr: { $eq: [{ $size: "$members" }, 2] },
+            }));
+          if (!destinationChat) throw error;
+        }
+      }
+
+      if (!destinationChat) {
+        throw new Error("Unable to prepare a recipient conversation.");
+      }
+
+      destinations.push({ recipientId, chat: destinationChat });
+    }
+
+    const session = await mongoose.startSession();
+    let insertedMessages = [];
+    try {
+      await session.withTransaction(async () => {
+        const messageDocuments = [];
+        const destinationMessageRanges = [];
+
+        for (const destination of destinations) {
+          const startIndex = messageDocuments.length;
+          for (const source of sourceMessages) {
+            messageDocuments.push({
+              chatId: destination.chat._id,
+              sender: senderId,
+              type: source.type,
+              text: source.text || "",
+              mediaUrl: source.mediaUrl || null,
+              audioDuration: source.type === "audio" ? source.audioDuration : 0,
+              // Forwarded voice notes intentionally share the source asset.
+              // Delete-for-everyone checks for remaining references before
+              // removing the Cloudinary asset.
+              audioPublicId: source.type === "audio" ? source.audioPublicId : null,
+              document: source.type === "document" ? source.document?.toObject?.() || source.document : undefined,
+              forwarded: true,
+              read: false,
+            });
+          }
+          destinationMessageRanges.push({
+            ...destination,
+            startIndex,
+            endIndex: messageDocuments.length,
+          });
+        }
+
+        insertedMessages = await Message.insertMany(messageDocuments, {
+          session,
+          ordered: true,
+        });
+
+        for (const range of destinationMessageRanges) {
+          const latestMessage = insertedMessages[range.endIndex - 1];
+          const unreadField = `unreadMessageCount.${range.recipientId}`;
+          const update = await Chat.updateOne(
+            { _id: range.chat._id, members: { $all: [senderId, range.recipientId] } },
+            {
+              $set: { lastMessage: latestMessage._id },
+              $inc: { [unreadField]: sourceMessages.length },
+            },
+            { session },
+          );
+
+          if (!update.matchedCount) {
+            throw new Error("A recipient conversation changed during forwarding.");
+          }
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    const results = [];
+    const io = req.app.get("io");
+
+    for (let index = 0; index < destinations.length; index += 1) {
+      const destination = destinations[index];
+      const startIndex = index * sourceMessages.length;
+      const forwardedForRecipient = insertedMessages.slice(
+        startIndex,
+        startIndex + sourceMessages.length,
+      );
+
+      const populatedChat = await Chat.findById(destination.chat._id)
+        .populate("members")
+        .populate("lastMessage");
+
+      for (const forwardedMessage of forwardedForRecipient) {
+        io?.to(destination.recipientId).emit("receive-message", {
+          message: forwardedMessage,
+          chat: populatedChat,
+        });
+      }
+
+      results.push({
+        recipientId: destination.recipientId,
+        chat: populatedChat,
+        messages: forwardedForRecipient,
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Messages forwarded successfully.",
+      data: results,
+    });
+  } catch (error) {
+    logSafeError("Forward messages", error, {
+      messageCount: Array.isArray(req.body?.messageIds) ? req.body.messageIds.length : 0,
+      recipientCount: Array.isArray(req.body?.recipientIds) ? req.body.recipientIds.length : 0,
+    });
+    return res.status(500).json({
+      success: false,
+      message: "Unable to forward messages right now.",
+    });
+  }
+};
+
 // GET ALL MESSAGES
 export const getAllMessages = async (req, res) => {
   try {
@@ -564,8 +803,9 @@ export const deleteMessage = async (req, res) => {
       });
     }
 
-    // Keep the Cloudinary identifier before clearing the message. Older audio
-    // messages predate audioPublicId, so recover it from their delivery URL.
+    // Keep the Cloudinary identifier and URL before clearing the message.
+    // Forwarded voice notes may share this asset with other message records.
+    const audioMediaUrl = message.type === "audio" ? message.mediaUrl : null;
     let audioPublicId = message.type === "audio" ? message.audioPublicId : null;
     if (scope === "everyone" && message.type === "audio" && !audioPublicId && message.mediaUrl) {
       try {
@@ -604,7 +844,18 @@ export const deleteMessage = async (req, res) => {
 
     if (scope === "everyone" && message.type === "audio" && audioPublicId) {
       try {
-        await deleteUploadedMedia(audioPublicId, "video");
+        const remainingReferences = audioMediaUrl
+          ? await Message.exists({
+              _id: { $ne: message._id },
+              type: "audio",
+              mediaUrl: audioMediaUrl,
+              deletedForEveryone: { $ne: true },
+            })
+          : false;
+
+        if (!remainingReferences) {
+          await deleteUploadedMedia(audioPublicId, "video");
+        }
         message.audioPublicId = null;
         await message.save();
       } catch (cleanupError) {
