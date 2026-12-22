@@ -457,7 +457,7 @@ export const sendMessage = async (req, res) => {
 // FORWARD UP TO 20 MESSAGES TO UP TO 5 RECIPIENTS
 export const forwardMessages = async (req, res) => {
   try {
-    const senderId = String(req.user.userId);
+    const senderId = new mongoose.Types.ObjectId(String(req.user.userId)).toHexString();
     const { messageIds, recipientIds } = req.body || {};
 
     if (
@@ -465,7 +465,7 @@ export const forwardMessages = async (req, res) => {
       messageIds.length < 1 ||
       messageIds.length > 20 ||
       !messageIds.every((id) => mongoose.Types.ObjectId.isValid(id)) ||
-      new Set(messageIds.map(String)).size !== messageIds.length
+      new Set(messageIds.map((id) => new mongoose.Types.ObjectId(id).toHexString())).size !== messageIds.length
     ) {
       return res.status(400).json({
         success: false,
@@ -478,8 +478,8 @@ export const forwardMessages = async (req, res) => {
       recipientIds.length < 1 ||
       recipientIds.length > 5 ||
       !recipientIds.every((id) => mongoose.Types.ObjectId.isValid(id)) ||
-      new Set(recipientIds.map(String)).size !== recipientIds.length ||
-      recipientIds.some((id) => String(id) === senderId)
+      new Set(recipientIds.map((id) => new mongoose.Types.ObjectId(id).toHexString())).size !== recipientIds.length ||
+      recipientIds.some((id) => new mongoose.Types.ObjectId(id).toHexString() === senderId)
     ) {
       return res.status(400).json({
         success: false,
@@ -487,8 +487,15 @@ export const forwardMessages = async (req, res) => {
       });
     }
 
+    const normalizedMessageIds = messageIds.map((id) =>
+      new mongoose.Types.ObjectId(id).toHexString(),
+    );
+    const normalizedRecipientIds = recipientIds.map((id) =>
+      new mongoose.Types.ObjectId(id).toHexString(),
+    );
+
     const sourceMessages = await Message.find({
-      _id: { $in: messageIds },
+      _id: { $in: normalizedMessageIds },
       deletedForEveryone: { $ne: true },
       deletedFor: { $ne: senderId },
     }).sort({ createdAt: 1, _id: 1 });
@@ -534,8 +541,8 @@ export const forwardMessages = async (req, res) => {
       });
     }
 
-    const recipientObjectIds = recipientIds.map(
-      (id) => new mongoose.Types.ObjectId(String(id)),
+    const recipientObjectIds = normalizedRecipientIds.map(
+      (id) => new mongoose.Types.ObjectId(id),
     );
     const existingUsers = await User.countDocuments({
       _id: { $in: recipientObjectIds },
@@ -550,7 +557,7 @@ export const forwardMessages = async (req, res) => {
     // Resolve or create each one-to-one destination chat without changing
     // the source conversation or its messages.
     const destinations = [];
-    for (const recipientId of recipientIds.map(String)) {
+    for (const recipientId of normalizedRecipientIds) {
       const pairKey = [senderId, recipientId].sort().join(":");
       let destinationChat =
         (await Chat.findOne({ pairKey })) ||
