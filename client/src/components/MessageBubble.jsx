@@ -38,6 +38,7 @@ const MessageBubble = ({
   onDelete,
   onReact,
   onStar,
+  onForward,
   activeMessageActionsId,
   setActiveMessageActionsId,
   onSelectMessages,
@@ -479,6 +480,13 @@ const MessageBubble = ({
             />
           )}
 
+          {message.forwarded && !message.deletedForEveryone && (
+            <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-medium italic opacity-65">
+              <FiCornerUpRight className="text-xs" />
+              Forwarded
+            </div>
+          )}
+
           {message.deletedForEveryone && (
             <p className="flex items-center gap-2 px-1 py-1.5 text-xs italic opacity-70">
               <FiTrash2 className="shrink-0" />
@@ -838,6 +846,7 @@ const MessageBubble = ({
                 onReact={(emoji) => onReact?.(message, emoji)}
                 onStar={() => onStar?.(message)}
                 onSelectMessages={() => onSelectMessages?.(message)}
+                onForward={() => onForward?.(message)}
                 open={actionsOpen}
                 onOpenChange={setActionsOpen}
               />
