@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { FiArrowLeft, FiCopy, FiCornerUpLeft, FiMic, FiSmile, FiSquare, FiStar, FiTrash2, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiCopy, FiCornerUpLeft, FiMic, FiShare2, FiSmile, FiSquare, FiStar, FiTrash2, FiX } from "react-icons/fi";
 import { MdKeyboard } from "react-icons/md";
 import { FaPaperPlane } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -14,6 +14,7 @@ import {
   deleteMessage as removeMessage,
   reactToMessage as toggleMessageReaction,
   toggleMessageStar,
+  forwardMessages as forwardSelectedMessages,
 } from "../apiCalls/messageApi.js";
 import {
   createPoll,
@@ -46,6 +47,7 @@ import DocumentModal from "./Documents/DocumentModal.jsx";
 import PollModal from "./Poll/PollModal.jsx";
 import LocationModal from "./Location/LocationModal.jsx";
 import ContactsModal from "./Contacts/ContactsModal.jsx";
+import ForwardMessagesModal from "./ForwardMessagesModal.jsx";
 import {
   getEffectivePresenceStatus,
   PRESENCE_STATUS,
@@ -112,6 +114,8 @@ const Chat = ({ socket }) => {
   const [isMessageSelectionMode, setIsMessageSelectionMode] = useState(false);
   const [isTouchSelectionMode, setIsTouchSelectionMode] = useState(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+  const [showForwardModal, setShowForwardModal] = useState(false);
+  const [isForwardingMessages, setIsForwardingMessages] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState([]);
   const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
   const [allMessages, setAllMessages] = useState([]);
@@ -252,6 +256,8 @@ const Chat = ({ socket }) => {
     setIsMessageSelectionMode(false);
     setIsTouchSelectionMode(false);
     setShowBulkDeleteModal(false);
+    setShowForwardModal(false);
+    setIsForwardingMessages(false);
     setSelectedMessageIds([]);
     resetVoiceDraft();
   }, [selectedChat?._id, resetVoiceDraft]);
@@ -1268,6 +1274,72 @@ const Chat = ({ socket }) => {
   };
 
   const selectedMessages = allMessages.filter((item) => selectedMessageIds.includes(String(item._id)));
+  const openForwardModalForMessage = (selectedMessage) => {
+    if (!selectedMessage?._id || selectedMessage.deletedForEveryone) return;
+    setSelectedMessageIds([String(selectedMessage._id)]);
+    setShowForwardModal(true);
+  };
+
+  const openForwardModal = () => {
+    if (!selectedMessages.length || selectedMessages.length > 20) return;
+    if (selectedMessages.some((item) => item.deletedForEveryone)) {
+      toast.error("Deleted messages cannot be forwarded.");
+      return;
+    }
+    setShowForwardModal(true);
+  };
+
+  const closeForwardModal = () => {
+    if (isForwardingMessages) return;
+    setShowForwardModal(false);
+    if (!isMessageSelectionMode) setSelectedMessageIds([]);
+  };
+
+  const handleForwardMessages = async (recipientIds) => {
+    const messageIds = selectedMessages.map((item) => String(item._id));
+    if (!messageIds.length || messageIds.length > 20 || !recipientIds?.length || recipientIds.length > 5) {
+      toast.error("Choose up to 20 messages and 5 recipients.");
+      return false;
+    }
+
+    setIsForwardingMessages(true);
+    try {
+      const response = await forwardSelectedMessages(messageIds, recipientIds);
+      if (!response?.success || !Array.isArray(response.data)) {
+        toast.error(response?.message || "Messages could not be forwarded.");
+        return false;
+      }
+
+      const forwardedChats = response.data.map((item) => item.chat).filter(Boolean);
+      if (forwardedChats.length) {
+        const existingChats = allChats || [];
+        const mergedChats = [
+          ...existingChats.filter((chat) => !forwardedChats.some((forwarded) => String(forwarded._id) === String(chat._id))),
+          ...forwardedChats,
+        ].sort((first, second) => new Date(second.updatedAt || 0) - new Date(first.updatedAt || 0));
+        dispatch(setAllChats(mergedChats));
+      }
+
+      const sentCount = response.data.reduce((total, item) => total + (item.messages?.length || 0), 0);
+      toast.success(
+        sentCount === messageIds.length
+          ? `Forwarded to ${response.data.length} ${response.data.length === 1 ? "person" : "people"}.`
+          : `Forwarded ${messageIds.length} messages to ${response.data.length} people.`,
+      );
+      setShowForwardModal(false);
+      setIsMessageSelectionMode(false);
+      setIsTouchSelectionMode(false);
+      setSelectedMessageIds([]);
+      return true;
+    } catch (error) {
+      logSafeClientError("Forward messages", error);
+      toast.error("Messages could not be forwarded. Please try again.");
+      return false;
+    } finally {
+      setIsForwardingMessages(false);
+    }
+  };
+
   const canDeleteSelectedForEveryone = selectedMessages.length > 0 && selectedMessages.every((item) => {
     const senderId = typeof item.sender === "object" ? item.sender?._id : item.sender;
     return String(senderId) === String(user?._id) && !item.deletedForEveryone;
@@ -3305,6 +3377,16 @@ const Chat = ({ socket }) => {
             </button>
             <button
               type="button"
+              onClick={openForwardModal}
+              disabled={isBulkActionRunning || !selectedMessages.length}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-30"
+              aria-label="Forward selected messages"
+              title="Forward"
+            >
+              <FiShare2 className="text-lg" />
+            </button>
+            <button
+              type="button"
               onClick={handleBulkStar}
               disabled={isBulkActionRunning}
               className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-30"
@@ -3478,6 +3560,7 @@ const Chat = ({ socket }) => {
                   activeMessageActionsId={activeMessageActionsId}
                   setActiveMessageActionsId={setActiveMessageActionsId}
                   onSelectMessages={startMessageSelection}
+                  onForward={openForwardModalForMessage}
                   selectionMode={isMessageSelectionMode}
                   isSelected={selectedMessageIds.includes(String(currentMessage._id))}
                   onToggleSelection={toggleMessageSelection}
@@ -3582,6 +3665,7 @@ const Chat = ({ socket }) => {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             <button type="button" onClick={handleBulkCopy} disabled={isBulkActionRunning || !selectedMessages.some((item) => item.text?.trim())} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40" title="Copy selected text"><FiCopy /> <span className="hidden sm:inline">Copy</span></button>
+            <button type="button" onClick={openForwardModal} disabled={isBulkActionRunning || !selectedMessages.length} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40" title="Forward selected messages"><FiShare2 /> <span className="hidden sm:inline">Forward</span></button>
             <button type="button" onClick={handleBulkStar} disabled={isBulkActionRunning} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--home-text)] transition hover:bg-[var(--home-hover)] disabled:opacity-40" title={allSelectedAreStarred ? "Unstar selected" : "Star selected"}><FiStar /> <span className="hidden sm:inline">{allSelectedAreStarred ? "Unstar" : "Star"}</span></button>
             <button type="button" onClick={() => handleBulkDelete("me")} disabled={isBulkActionRunning} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/[0.07] disabled:opacity-40" title="Delete selected for me"><FiTrash2 /> <span className="hidden sm:inline">Delete for me</span></button>
             <button type="button" onClick={() => handleBulkDelete("everyone")} disabled={isBulkActionRunning || !canDeleteSelectedForEveryone} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/[0.07] disabled:cursor-not-allowed disabled:opacity-35" title={!canDeleteSelectedForEveryone ? "Select only your own messages to delete for everyone" : "Delete selected for everyone"}><FiTrash2 /> <span className="hidden sm:inline">Everyone</span></button>
@@ -3589,6 +3673,16 @@ const Chat = ({ socket }) => {
           </div>
         </div>
       )}
+
+      <ForwardMessagesModal
+        isOpen={showForwardModal}
+        users={allUsers || []}
+        currentUserId={user?._id}
+        messageCount={selectedMessages.length}
+        isSending={isForwardingMessages}
+        onClose={closeForwardModal}
+        onSend={handleForwardMessages}
+      />
 
       {showBulkDeleteModal && isTouchSelectionMode && (
         <div
