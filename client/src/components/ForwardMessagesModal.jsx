@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FiArrowLeft, FiCheck, FiSearch, FiSend, FiX } from "react-icons/fi";
+
 import Avatar from "./Avatar.jsx";
 
 const ForwardMessagesModal = ({
@@ -15,6 +17,11 @@ const ForwardMessagesModal = ({
   const [searchKey, setSearchKey] = useState("");
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const searchInputRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const isSendingRef = useRef(isSending);
+
+  onCloseRef.current = onClose;
+  isSendingRef.current = isSending;
 
   useEffect(() => {
     if (!isOpen) {
@@ -24,19 +31,26 @@ const ForwardMessagesModal = ({
       return undefined;
     }
 
-    const previousOverflow = document.body.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousDocumentOverflow = document.documentElement.style.overflow;
+
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !isSending) onClose?.();
+      if (event.key === "Escape" && !isSendingRef.current) {
+        onCloseRef.current?.();
+      }
     };
 
     document.addEventListener("keydown", handleKeyDown);
+
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousDocumentOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, isSending, onClose]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
@@ -46,12 +60,17 @@ const ForwardMessagesModal = ({
     const query = searchKey.trim().toLowerCase();
 
     return (users || [])
-      .filter((person) => person?._id && String(person._id) !== String(currentUserId))
+      .filter(
+        (person) =>
+          person?._id && String(person._id) !== String(currentUserId),
+      )
       .filter((person) => {
         if (!query) return true;
+
         const firstName = String(person.firstName || "").toLowerCase();
         const lastName = String(person.lastName || "").toLowerCase();
         const fullName = `${firstName} ${lastName}`.trim();
+
         return (
           firstName.includes(query) ||
           lastName.includes(query) ||
@@ -71,8 +90,12 @@ const ForwardMessagesModal = ({
 
   const toggleRecipient = (recipientId) => {
     const id = String(recipientId);
+
     setSelectedUserIds((previous) => {
-      if (previous.includes(id)) return previous.filter((item) => item !== id);
+      if (previous.includes(id)) {
+        return previous.filter((item) => item !== id);
+      }
+
       if (previous.length >= 5) return previous;
       return [...previous, id];
     });
@@ -80,13 +103,30 @@ const ForwardMessagesModal = ({
 
   const handleSend = async () => {
     if (!selectedUserIds.length || isSending) return;
+
     const result = await onSend?.(selectedUserIds);
     if (result !== false) onClose?.();
   };
 
-  return (
-    <div className="fixed inset-0 z-[500] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--home-bg)] text-[var(--home-text)]">
-      <header className="flex min-h-[68px] shrink-0 items-center gap-3 border-b border-[var(--home-border)] px-4 sm:px-6">
+  return createPortal(
+    <div
+      className="aetherion-home fixed inset-0 z-[2147483000] flex h-[100dvh] w-screen flex-col overflow-hidden"
+      style={{
+        position: "fixed",
+        inset: 0,
+        width: "100vw",
+        height: "100dvh",
+        minHeight: "100dvh",
+        zIndex: 2147483000,
+        backgroundColor: "var(--home-canvas)",
+        color: "var(--home-text)",
+        isolation: "isolate",
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Forward messages"
+    >
+      <header className="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-[var(--home-border)] px-4 sm:px-7">
         <button
           type="button"
           onClick={onClose}
@@ -127,6 +167,7 @@ const ForwardMessagesModal = ({
             <FiX />
           </button>
         )}
+
         <button
           type="button"
           onClick={() => {
@@ -144,25 +185,42 @@ const ForwardMessagesModal = ({
         >
           {searchOpen ? <FiX className="text-lg" /> : <FiSearch className="text-lg" />}
         </button>
+
+        <button
+          type="button"
+          onClick={handleSend}
+          disabled={!selectedUserIds.length || isSending}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--home-text)] text-[var(--home-canvas)] shadow-sm transition hover:opacity-85 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+          aria-label={isSending ? "Forwarding messages" : `Forward to ${selectedUserIds.length} people`}
+          title="Forward"
+        >
+          <FiSend className="ml-0.5 text-lg" />
+        </button>
       </header>
 
-      <main className="scrollbar-aetherion-light min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2 sm:px-5">
+      <main className="scrollbar-aetherion-light min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3 sm:px-7">
         {visibleUsers.length ? (
-          <div className="mx-auto w-full max-w-3xl">
+          <div className="mx-auto w-full max-w-4xl">
             {visibleUsers.map((person) => {
               const id = String(person._id);
               const selected = selectedUserIds.includes(id);
-              const fullName = `${person.firstName || ""} ${person.lastName || ""}`.trim() || "Aetherion user";
-              const initials = `${person.firstName?.[0] || ""}${person.lastName?.[0] || ""}`.toUpperCase();
+              const fullName =
+                `${person.firstName || ""} ${person.lastName || ""}`.trim() ||
+                "Aetherion user";
+              const initials =
+                `${person.firstName?.[0] || ""}${person.lastName?.[0] || ""}`.toUpperCase();
 
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => toggleRecipient(id)}
-                  disabled={isSending || (!selected && selectedUserIds.length >= 5)}
+                  disabled={
+                    isSending ||
+                    (!selected && selectedUserIds.length >= 5)
+                  }
                   aria-pressed={selected}
-                  className="flex min-h-[76px] w-full items-center gap-3 rounded-xl px-3 text-left transition hover:bg-[var(--home-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="flex min-h-[76px] w-full items-center gap-3 rounded-xl px-3 text-left transition hover:bg-[var(--home-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:px-4"
                 >
                   <Avatar
                     profilePic={person.profilePic}
@@ -172,13 +230,25 @@ const ForwardMessagesModal = ({
                     size="md"
                     avatarClassName="bg-[#E5E5E5] text-[#242424] font-semibold"
                   />
+
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{fullName}</span>
+                    <span className="block truncate text-sm font-medium">
+                      {fullName}
+                    </span>
                     {person.email && (
-                      <span className="mt-0.5 block truncate text-xs text-[var(--home-muted)]">{person.email}</span>
+                      <span className="mt-0.5 block truncate text-xs text-[var(--home-muted)]">
+                        {person.email}
+                      </span>
                     )}
                   </span>
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${selected ? "border-[#879b82] bg-[#879b82] text-white" : "border-[var(--home-border)] text-transparent"}`}>
+
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${
+                      selected
+                        ? "border-[#879b82] bg-[#879b82] text-white"
+                        : "border-[var(--home-border)] text-transparent"
+                    }`}
+                  >
                     {selected ? <FiCheck className="text-sm" /> : null}
                   </span>
                 </button>
@@ -190,30 +260,28 @@ const ForwardMessagesModal = ({
             <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--home-border)] bg-[var(--home-raised)] text-[var(--home-muted)]">
               <FiSearch className="text-xl" />
             </div>
-            <p className="mt-4 text-sm font-semibold">{searchKey.trim() ? "No users found" : "No users available"}</p>
+            <p className="mt-4 text-sm font-semibold">
+              {searchKey.trim() ? "No users found" : "No users available"}
+            </p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-[var(--home-muted)]">
-              {searchKey.trim() ? "Try another name." : "There are no other Aetherion users to forward to."}
+              {searchKey.trim()
+                ? "Try another name."
+                : "There are no other Aetherion users to forward to."}
             </p>
           </div>
         )}
       </main>
 
-      <footer className="flex min-h-[76px] shrink-0 items-center justify-between border-t border-[var(--home-border)] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+      <footer className="flex min-h-[64px] shrink-0 items-center justify-between border-t border-[var(--home-border)] px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 sm:px-7">
         <span className="text-xs font-medium text-[var(--home-muted)]">
           {selectedUserIds.length}/5 selected
         </span>
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={!selectedUserIds.length || isSending}
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--home-text)] text-[var(--home-bg)] shadow-lg transition hover:opacity-85 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
-          aria-label={isSending ? "Forwarding messages" : `Forward to ${selectedUserIds.length} people`}
-          title="Forward"
-        >
-          <FiSend className="ml-0.5 text-lg" />
-        </button>
+        <span className="text-xs text-[var(--home-muted)]">
+          {selectedUserIds.length >= 5 ? "Recipient limit reached" : "Select up to 5 people"}
+        </span>
       </footer>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
