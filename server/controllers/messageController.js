@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Message from "../models/Message.js";
 import Chat from "../models/Chat.js";
 import User from "../models/User.js";
+import Poll from "../models/Poll.js";
 import {
   deleteUploadedMedia,
   uploadImage,
@@ -498,7 +499,9 @@ export const forwardMessages = async (req, res) => {
       _id: { $in: normalizedMessageIds },
       deletedForEveryone: { $ne: true },
       deletedFor: { $ne: senderId },
-    }).sort({ createdAt: 1, _id: 1 });
+    })
+      .populate({ path: "poll" })
+      .sort({ createdAt: 1, _id: 1 });
 
     if (sourceMessages.length !== messageIds.length) {
       return res.status(404).json({
@@ -533,12 +536,64 @@ export const forwardMessages = async (req, res) => {
       "video",
       "audio",
       "document",
+      "poll",
+      "location",
+      "contact",
     ]);
     if (sourceMessages.some((item) => !forwardableTypes.has(item.type))) {
       return res.status(400).json({
         success: false,
-        message: "Polls, locations and contact cards cannot be forwarded yet.",
+        message: "One or more selected message types cannot be forwarded.",
       });
+    }
+
+    // Polls are copied as independent polls in each destination conversation.
+    // Their question/settings/options are retained, but votes are reset so
+    // recipients do not vote on or expose voting data from the original poll.
+    for (const source of sourceMessages) {
+      if (source.type === "poll") {
+        const sourcePoll = source.poll;
+        if (
+          !sourcePoll?._id ||
+          String(sourcePoll.messageId) !== String(source._id) ||
+          String(sourcePoll.chatId) !== String(source.chatId) ||
+          !Array.isArray(sourcePoll.options) ||
+          sourcePoll.options.length < 2
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "A selected poll is incomplete and cannot be forwarded.",
+          });
+        }
+      }
+
+      if (
+        source.type === "location" &&
+        (!Number.isFinite(Number(source.location?.latitude)) ||
+          !Number.isFinite(Number(source.location?.longitude)))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "A selected location is incomplete and cannot be forwarded.",
+        });
+      }
+
+      if (source.type === "contact" && !source.contact?.userId) {
+        return res.status(400).json({
+          success: false,
+          message: "A selected contact card is incomplete and cannot be forwarded.",
+        });
+      }
+
+      if (
+        ["image", "gif", "video", "audio", "document"].includes(source.type) &&
+        !source.mediaUrl
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "A selected media message is missing its file.",
+        });
+      }
     }
 
     const recipientObjectIds = normalizedRecipientIds.map(
@@ -597,6 +652,7 @@ export const forwardMessages = async (req, res) => {
 
     const session = await mongoose.startSession();
     let insertedMessages = [];
+    const forwardEntries = [];
     try {
       await session.withTransaction(async () => {
         const messageDocuments = [];
@@ -604,23 +660,45 @@ export const forwardMessages = async (req, res) => {
 
         for (const destination of destinations) {
           const startIndex = messageDocuments.length;
+
           for (const source of sourceMessages) {
+            const messageIndex = messageDocuments.length;
             messageDocuments.push({
               chatId: destination.chat._id,
               sender: senderId,
               type: source.type,
-              text: source.text || "",
+              text:
+                source.type === "poll"
+                  ? source.poll.question
+                  : source.text || "",
               mediaUrl: source.mediaUrl || null,
               audioDuration: source.type === "audio" ? source.audioDuration : 0,
-              // Forwarded voice notes intentionally share the source asset.
-              // Delete-for-everyone checks for remaining references before
-              // removing the Cloudinary asset.
+              // Media files are immutable shared assets. Forwarded voice notes
+              // also share their Cloudinary ID; deletion checks for references.
               audioPublicId: source.type === "audio" ? source.audioPublicId : null,
-              document: source.type === "document" ? source.document?.toObject?.() || source.document : undefined,
+              document:
+                source.type === "document"
+                  ? source.document?.toObject?.() || source.document
+                  : undefined,
+              location:
+                source.type === "location"
+                  ? source.location?.toObject?.() || source.location
+                  : undefined,
+              contact:
+                source.type === "contact"
+                  ? source.contact?.toObject?.() || source.contact
+                  : undefined,
               forwarded: true,
               read: false,
             });
+
+            forwardEntries.push({
+              source,
+              destination,
+              messageIndex,
+            });
           }
+
           destinationMessageRanges.push({
             ...destination,
             startIndex,
@@ -632,6 +710,45 @@ export const forwardMessages = async (req, res) => {
           session,
           ordered: true,
         });
+
+        const pollEntries = forwardEntries.filter(
+          (entry) => entry.source.type === "poll",
+        );
+
+        if (pollEntries.length) {
+          const pollDocuments = pollEntries.map(({ source, destination, messageIndex }) => ({
+            messageId: insertedMessages[messageIndex]._id,
+            chatId: destination.chat._id,
+            creator: senderId,
+            question: source.poll.question,
+            options: source.poll.options.map((option) => ({
+              text: option.text,
+              votes: [],
+            })),
+            allowMultipleAnswers: Boolean(source.poll.allowMultipleAnswers),
+          }));
+
+          const insertedPolls = await Poll.insertMany(pollDocuments, {
+            session,
+            ordered: true,
+          });
+
+          for (let index = 0; index < pollEntries.length; index += 1) {
+            const messageIndex = pollEntries[index].messageIndex;
+            const pollId = insertedPolls[index]._id;
+            const update = await Message.updateOne(
+              { _id: insertedMessages[messageIndex]._id },
+              { $set: { poll: pollId } },
+              { session },
+            );
+
+            if (!update.matchedCount) {
+              throw new Error("A forwarded poll could not be linked to its message.");
+            }
+
+            insertedMessages[messageIndex].poll = pollId;
+          }
+        }
 
         for (const range of destinationMessageRanges) {
           const latestMessage = insertedMessages[range.endIndex - 1];
@@ -654,6 +771,23 @@ export const forwardMessages = async (req, res) => {
       await session.endSession();
     }
 
+    // Populate copied polls before returning or emitting them. This is needed
+    // for recipients who already have the conversation open over Socket.IO.
+    const populatedForwardedMessages = await Message.find({
+      _id: { $in: insertedMessages.map((message) => message._id) },
+    }).populate({ path: "poll" });
+
+    const populatedMessageById = new Map(
+      populatedForwardedMessages.map((message) => [
+        String(message._id),
+        message,
+      ]),
+    );
+
+    insertedMessages = insertedMessages.map(
+      (message) => populatedMessageById.get(String(message._id)) || message,
+    );
+
     const results = [];
     const io = req.app.get("io");
 
@@ -667,7 +801,10 @@ export const forwardMessages = async (req, res) => {
 
       const populatedChat = await Chat.findById(destination.chat._id)
         .populate("members")
-        .populate("lastMessage");
+        .populate({
+          path: "lastMessage",
+          populate: { path: "poll" },
+        });
 
       for (const forwardedMessage of forwardedForRecipient) {
         io?.to(destination.recipientId).emit("receive-message", {
