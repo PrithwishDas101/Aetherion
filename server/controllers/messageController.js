@@ -652,9 +652,14 @@ export const forwardMessages = async (req, res) => {
 
     const session = await mongoose.startSession();
     let insertedMessages = [];
-    const forwardEntries = [];
+    let forwardEntries = [];
     try {
       await session.withTransaction(async () => {
+        // MongoDB may retry this callback for transient transaction errors.
+        // Reset per-attempt arrays so retries cannot duplicate poll mappings.
+        insertedMessages = [];
+        forwardEntries = [];
+
         const messageDocuments = [];
         const destinationMessageRanges = [];
 
