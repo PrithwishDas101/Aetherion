@@ -1320,6 +1320,57 @@ const Chat = ({ socket }) => {
         dispatch(setAllChats(mergedChats));
       }
 
+      // The API response is authoritative for the sender too. Update any
+      // existing local history cache and the currently open destination chat
+      // so a successful forward is visible immediately without a refetch.
+      for (const forwardResult of response.data) {
+        const destinationChatId = String(forwardResult?.chat?._id || "");
+        const forwardedMessages = Array.isArray(forwardResult?.messages)
+          ? forwardResult.messages
+          : [];
+
+        if (!destinationChatId || !forwardedMessages.length) continue;
+
+        const cachedMessages = messagesByChat?.[destinationChatId]?.messages;
+        if (Array.isArray(cachedMessages)) {
+          const cachedById = new Map(
+            cachedMessages.map((item) => [String(item._id), item]),
+          );
+          forwardedMessages.forEach((item) => {
+            cachedById.set(String(item._id), item);
+          });
+
+          const mergedCache = [...cachedById.values()].sort((first, second) => {
+            const dateDifference =
+              new Date(first.createdAt || 0) - new Date(second.createdAt || 0);
+            return dateDifference || String(first._id).localeCompare(String(second._id));
+          });
+
+          dispatch(setChatMessages({
+            chatId: destinationChatId,
+            messages: mergedCache,
+          }));
+        }
+
+        if (String(selectedChat?._id) === destinationChatId) {
+          setAllMessages((previousMessages) => {
+            const messagesById = new Map(
+              previousMessages.map((item) => [String(item._id), item]),
+            );
+            forwardedMessages.forEach((item) => {
+              messagesById.set(String(item._id), item);
+            });
+
+            return [...messagesById.values()].sort((first, second) => {
+              const dateDifference =
+                new Date(first.createdAt || 0) - new Date(second.createdAt || 0);
+              return dateDifference || String(first._id).localeCompare(String(second._id));
+            });
+          });
+          dispatch(setSelectedChat(forwardResult.chat));
+        }
+      }
+
       const sentCount = response.data.reduce((total, item) => total + (item.messages?.length || 0), 0);
       toast.success(
         sentCount === messageIds.length
