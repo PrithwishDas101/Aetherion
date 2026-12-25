@@ -427,7 +427,7 @@ const MessageBubble = ({
 
       {/* SWIPEABLE MESSAGE */}
       <div
-        className={`relative order-1 touch-pan-y ${isDocument
+        className={`group/message relative order-1 touch-pan-y ${isDocument
           ? "max-w-[62%]"
           : isAudio
             ? "w-full max-w-[min(88vw,460px)]"
@@ -457,7 +457,7 @@ const MessageBubble = ({
         }}
       >
         <div
-          className={`group/message relative ${isAudio ? "w-full" : "w-fit"} max-w-full break-words ${isMedia ||
+          className={`relative ${isAudio ? "w-full" : "w-fit"} max-w-full break-words ${isMedia ||
             isAudio ||
             isPoll ||
             isLocation || 
@@ -833,26 +833,26 @@ const MessageBubble = ({
                 />
               ))}
           </div>
-          {!selectionMode && !message.deletedForEveryone && (
-            <div className={`absolute top-1 z-30 ${isMyMessage ? "right-1" : "left-1"}`}>
-              <MessageActions
-                message={message}
-                isMyMessage={isMyMessage}
-                canEdit={canEdit}
-                canReact={canReact}
-                onReply={() => onReply(message)}
-                onEdit={() => setIsEditing(true)}
-                onDelete={(scope) => onDelete?.(message, scope)}
-                onReact={(emoji) => onReact?.(message, emoji)}
-                onStar={() => onStar?.(message)}
-                onSelectMessages={() => onSelectMessages?.(message)}
-                onForward={() => onForward?.(message)}
-                open={actionsOpen}
-                onOpenChange={setActionsOpen}
-              />
-            </div>
-          )}
         </div>
+        {!selectionMode && !message.deletedForEveryone && (
+          <div className={`absolute top-1 z-30 ${isMyMessage ? "right-1" : "left-1"}`}>
+            <MessageActions
+              message={message}
+              isMyMessage={isMyMessage}
+              canEdit={canEdit}
+              canReact={canReact}
+              onReply={() => onReply(message)}
+              onEdit={() => setIsEditing(true)}
+              onDelete={(scope) => onDelete?.(message, scope)}
+              onReact={(emoji) => onReact?.(message, emoji)}
+              onStar={() => onStar?.(message)}
+              onSelectMessages={() => onSelectMessages?.(message)}
+              onForward={() => onForward?.(message)}
+              open={actionsOpen}
+              onOpenChange={setActionsOpen}
+            />
+          </div>
+        )}
 
       </div>
 
