@@ -811,11 +811,18 @@ export const forwardMessages = async (req, res) => {
           populate: { path: "poll" },
         });
 
+      // Deliver the forwarded copies to both participants. The recipient
+      // receives them as new messages; the sender's other tabs (and an
+      // already-open destination chat) must also reflect the sent copies.
+      const notificationRooms = new Set([senderId, destination.recipientId]);
+
       for (const forwardedMessage of forwardedForRecipient) {
-        io?.to(destination.recipientId).emit("receive-message", {
-          message: forwardedMessage,
-          chat: populatedChat,
-        });
+        for (const userRoom of notificationRooms) {
+          io?.to(userRoom).emit("receive-message", {
+            message: forwardedMessage,
+            chat: populatedChat,
+          });
+        }
       }
 
       results.push({
