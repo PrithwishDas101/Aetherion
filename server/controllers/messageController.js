@@ -970,8 +970,8 @@ export const deleteMessage = async (req, res) => {
         const markerIndex = url.pathname.indexOf(marker);
         if (markerIndex >= 0) {
           let assetPath = url.pathname.slice(markerIndex + marker.length);
-          assetPath = assetPath.replace(/^v\\d+\\//, "");
-          audioPublicId = assetPath.replace(/\\.[^/.]+$/, "") || null;
+          assetPath = assetPath.replace(/^v\d+\//, "");
+          audioPublicId = assetPath.replace(/\.[^/.]+$/, "") || null;
         }
       } catch {
         // A malformed legacy URL must not prevent deleting the chat message.
