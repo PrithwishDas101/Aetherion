@@ -22,6 +22,7 @@ import {
 } from "../apiCalls/pollApi.js";
 import { clearUnreadMessage, createChat, getAllChats } from "../apiCalls/chatApi.js";
 import { setAllChats, setSelectedChat, setChatMessages } from "../redux/userSlice.js";
+import store from "../redux/store.js";
 import {
   logSafeClientDiagnostic,
   logSafeClientError,
@@ -115,7 +116,6 @@ const Chat = ({ socket }) => {
   const [isTouchSelectionMode, setIsTouchSelectionMode] = useState(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [showForwardModal, setShowForwardModal] = useState(false);
-  const [isForwardingMessages, setIsForwardingMessages] = useState(false);
   const [selectedMessageIds, setSelectedMessageIds] = useState([]);
   const [isBulkActionRunning, setIsBulkActionRunning] = useState(false);
   const [allMessages, setAllMessages] = useState([]);
@@ -257,7 +257,6 @@ const Chat = ({ socket }) => {
     setIsTouchSelectionMode(false);
     setShowBulkDeleteModal(false);
     setShowForwardModal(false);
-    setIsForwardingMessages(false);
     setSelectedMessageIds([]);
     resetVoiceDraft();
   }, [selectedChat?._id, resetVoiceDraft]);
@@ -1290,105 +1289,243 @@ const Chat = ({ socket }) => {
   };
 
   const closeForwardModal = () => {
-    if (isForwardingMessages) return;
     setShowForwardModal(false);
     if (!isMessageSelectionMode) setSelectedMessageIds([]);
   };
 
-  const handleForwardMessages = async (recipientIds) => {
+  const findForwardRecipientChat = (recipientId) => {
+    const currentChats = store.getState().userReducer.allChats || [];
+    const currentUserId = String(user?._id || "");
+    const targetUserId = String(recipientId);
+
+    return currentChats.find((chat) => {
+      const memberIds = (chat.members || [])
+        .filter(Boolean)
+        .map((member) => String(member?._id || member));
+
+      return (
+        memberIds.length === 2 &&
+        memberIds.includes(currentUserId) &&
+        memberIds.includes(targetUserId)
+      );
+    });
+  };
+
+  const mergeForwardChatsIntoStore = (incomingChats) => {
+    const currentChats = store.getState().userReducer.allChats || [];
+    const chatsById = new Map(
+      currentChats
+        .filter((chat) => chat?._id)
+        .map((chat) => [String(chat._id), chat]),
+    );
+
+    (incomingChats || []).forEach((chat) => {
+      if (chat?._id) chatsById.set(String(chat._id), chat);
+    });
+
+    const mergedChats = [...chatsById.values()].sort(
+      (first, second) =>
+        new Date(second.updatedAt || 0) - new Date(first.updatedAt || 0),
+    );
+
+    dispatch(setAllChats(mergedChats));
+  };
+
+  const prepareForwardRecipientChat = async (
+    recipientId,
+    sourceChatId,
+    shouldSelect,
+  ) => {
+    const existingChat = findForwardRecipientChat(recipientId);
+
+    if (existingChat) {
+      const activeChatId = String(
+        store.getState().userReducer.selectedChat?._id || "",
+      );
+
+      if (shouldSelect && activeChatId === sourceChatId) {
+        dispatch(setSelectedChat(existingChat));
+      }
+
+      return existingChat;
+    }
+
+    const response = await createChat([String(user._id), String(recipientId)]);
+
+    if (!response?.success || !response.data?._id) {
+      throw new Error(response?.message || "Unable to prepare destination chat.");
+    }
+
+    const destinationChat = response.data;
+    mergeForwardChatsIntoStore([destinationChat]);
+
+    // Do not steal focus if the user has already opened another conversation.
+    const activeChatId = String(
+      store.getState().userReducer.selectedChat?._id || "",
+    );
+
+    if (shouldSelect && activeChatId === sourceChatId) {
+      dispatch(setSelectedChat(destinationChat));
+    }
+
+    return destinationChat;
+  };
+
+  const handleForwardMessages = (recipientIds) => {
     const messageIds = selectedMessages.map((item) => String(item._id));
-    if (!messageIds.length || messageIds.length > 20 || !recipientIds?.length || recipientIds.length > 5) {
+    const normalizedRecipientIds = (recipientIds || []).map(String);
+
+    if (
+      !messageIds.length ||
+      messageIds.length > 20 ||
+      !normalizedRecipientIds.length ||
+      normalizedRecipientIds.length > 5
+    ) {
       toast.error("Choose up to 20 messages and 5 recipients.");
       return false;
     }
 
-    setIsForwardingMessages(true);
-    try {
-      const response = await forwardSelectedMessages(messageIds, recipientIds);
-      if (!response?.success || !Array.isArray(response.data)) {
-        toast.error(response?.message || "Messages could not be forwarded.");
-        return false;
+    const sourceChatId = String(
+      store.getState().userReducer.selectedChat?._id || "",
+    );
+    const isSingleRecipient = normalizedRecipientIds.length === 1;
+
+    // Close the modal and leave selection mode before any network request resolves.
+    setShowForwardModal(false);
+    setIsMessageSelectionMode(false);
+    setIsTouchSelectionMode(false);
+    setSelectedMessageIds([]);
+
+    if (isSingleRecipient) {
+      const cachedDestinationChat = findForwardRecipientChat(
+        normalizedRecipientIds[0],
+      );
+
+      // Existing conversations open in the same render as the Forward click.
+      if (cachedDestinationChat) {
+        dispatch(setSelectedChat(cachedDestinationChat));
       }
+    } else {
+      // WhatsApp-style multi-recipient forwarding returns to the chat list.
+      dispatch(setSelectedChat(null));
+    }
 
-      const forwardedChats = response.data.map((item) => item.chat).filter(Boolean);
-      if (forwardedChats.length) {
-        const existingChats = allChats || [];
-        const mergedChats = [
-          ...existingChats.filter((chat) => !forwardedChats.some((forwarded) => String(forwarded._id) === String(chat._id))),
-          ...forwardedChats,
-        ].sort((first, second) => new Date(second.updatedAt || 0) - new Date(first.updatedAt || 0));
-        dispatch(setAllChats(mergedChats));
-      }
+    // Start forwarding immediately. Chat preparation runs alongside it so a
+    // new one-to-one conversation can open without waiting for message copies.
+    const forwardingRequest = forwardSelectedMessages(
+      messageIds,
+      normalizedRecipientIds,
+    );
 
-      // The API response is authoritative for the sender too. Update any
-      // existing local history cache and the currently open destination chat
-      // so a successful forward is visible immediately without a refetch.
-      for (const forwardResult of response.data) {
-        const destinationChatId = String(forwardResult?.chat?._id || "");
-        const forwardedMessages = Array.isArray(forwardResult?.messages)
-          ? forwardResult.messages
-          : [];
+    normalizedRecipientIds.forEach((recipientId) => {
+      void prepareForwardRecipientChat(
+        recipientId,
+        sourceChatId,
+        isSingleRecipient,
+      ).catch((error) => {
+        logSafeClientError("Prepare forwarding destination chat", error);
+      });
+    });
 
-        if (!destinationChatId || !forwardedMessages.length) continue;
+    // Delivery, cache reconciliation, and feedback continue after the modal
+    // and (for multi-recipient sends) the Chat component have been dismissed.
+    void (async () => {
+      try {
+        const response = await forwardingRequest;
 
-        const cachedMessages = messagesByChat?.[destinationChatId]?.messages;
-        if (Array.isArray(cachedMessages)) {
-          const cachedById = new Map(
-            cachedMessages.map((item) => [String(item._id), item]),
-          );
-          forwardedMessages.forEach((item) => {
-            cachedById.set(String(item._id), item);
-          });
-
-          const mergedCache = [...cachedById.values()].sort((first, second) => {
-            const dateDifference =
-              new Date(first.createdAt || 0) - new Date(second.createdAt || 0);
-            return dateDifference || String(first._id).localeCompare(String(second._id));
-          });
-
-          dispatch(setChatMessages({
-            chatId: destinationChatId,
-            messages: mergedCache,
-          }));
+        if (!response?.success || !Array.isArray(response.data)) {
+          toast.error(response?.message || "Messages could not be forwarded.");
+          return;
         }
 
-        if (String(selectedChat?._id) === destinationChatId) {
-          setAllMessages((previousMessages) => {
-            const messagesById = new Map(
-              previousMessages.map((item) => [String(item._id), item]),
-            );
-            forwardedMessages.forEach((item) => {
-              messagesById.set(String(item._id), item);
-            });
+        const forwardedChats = response.data
+          .map((item) => item.chat)
+          .filter(Boolean);
 
-            return [...messagesById.values()].sort((first, second) => {
+        if (forwardedChats.length) {
+          mergeForwardChatsIntoStore(forwardedChats);
+        }
+
+        for (const forwardResult of response.data) {
+          const destinationChatId = String(forwardResult?.chat?._id || "");
+          const forwardedMessages = Array.isArray(forwardResult?.messages)
+            ? forwardResult.messages
+            : [];
+
+          if (!destinationChatId || !forwardedMessages.length) continue;
+
+          const latestMessages =
+            store.getState().userReducer.messagesByChat?.[destinationChatId]
+              ?.messages || [];
+          const messagesById = new Map(
+            latestMessages.map((item) => [String(item._id), item]),
+          );
+
+          forwardedMessages.forEach((item) => {
+            messagesById.set(String(item._id), item);
+          });
+
+          const mergedMessages = [...messagesById.values()].sort(
+            (first, second) => {
               const dateDifference =
                 new Date(first.createdAt || 0) - new Date(second.createdAt || 0);
-              return dateDifference || String(first._id).localeCompare(String(second._id));
-            });
-          });
-          dispatch(setSelectedChat(forwardResult.chat));
-        }
-      }
+              return (
+                dateDifference ||
+                String(first._id).localeCompare(String(second._id))
+              );
+            },
+          );
 
-      const sentCount = response.data.reduce((total, item) => total + (item.messages?.length || 0), 0);
-      toast.success(
-        sentCount === messageIds.length
-          ? `Forwarded to ${response.data.length} ${response.data.length === 1 ? "person" : "people"}.`
-          : `Forwarded ${messageIds.length} messages to ${response.data.length} people.`,
-      );
-      setShowForwardModal(false);
-      setIsMessageSelectionMode(false);
-      setIsTouchSelectionMode(false);
-      setSelectedMessageIds([]);
-      return true;
-    } catch (error) {
-      logSafeClientError("Forward messages", error);
-      toast.error("Messages could not be forwarded. Please try again.");
-      return false;
-    } finally {
-      setIsForwardingMessages(false);
-    }
+          dispatch(
+            setChatMessages({
+              chatId: destinationChatId,
+              messages: mergedMessages,
+            }),
+          );
+
+          let activeChat = store.getState().userReducer.selectedChat;
+
+          // If chat creation was slower than forwarding, use the successful
+          // forward response itself to open the single destination conversation.
+          if (
+            isSingleRecipient &&
+            sourceChatId &&
+            String(activeChat?._id || "") === sourceChatId
+          ) {
+            dispatch(setSelectedChat(forwardResult.chat));
+            activeChat = store.getState().userReducer.selectedChat;
+          }
+
+          if (String(activeChat?._id || "") === destinationChatId) {
+            setAllMessages(mergedMessages);
+            dispatch(setSelectedChat(forwardResult.chat));
+          }
+        }
+
+        const sentCount = response.data.reduce(
+          (total, item) => total + (item.messages?.length || 0),
+          0,
+        );
+
+        toast.success(
+          sentCount === messageIds.length
+            ? "Forwarded to " +
+                response.data.length +
+                " " +
+                (response.data.length === 1 ? "person." : "people.")
+            : "Forwarded " +
+                messageIds.length +
+                " messages to " +
+                response.data.length +
+                " people.",
+        );
+      } catch (error) {
+        logSafeClientError("Forward messages", error);
+        toast.error("Messages could not be forwarded. Please try again.");
+      }
+    })();
+
+    return true;
   };
 
   const canDeleteSelectedForEveryone = selectedMessages.length > 0 && selectedMessages.every((item) => {
@@ -3730,7 +3867,6 @@ const Chat = ({ socket }) => {
         users={allUsers || []}
         currentUserId={user?._id}
         messageCount={selectedMessages.length}
-        isSending={isForwardingMessages}
         onClose={closeForwardModal}
         onSend={handleForwardMessages}
       />
