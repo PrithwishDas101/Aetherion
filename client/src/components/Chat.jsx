@@ -1502,23 +1502,6 @@ const Chat = ({ socket }) => {
           }
         }
 
-        const sentCount = response.data.reduce(
-          (total, item) => total + (item.messages?.length || 0),
-          0,
-        );
-
-        toast.success(
-          sentCount === messageIds.length
-            ? "Forwarded to " +
-                response.data.length +
-                " " +
-                (response.data.length === 1 ? "person." : "people.")
-            : "Forwarded " +
-                messageIds.length +
-                " messages to " +
-                response.data.length +
-                " people.",
-        );
       } catch (error) {
         logSafeClientError("Forward messages", error);
         toast.error("Messages could not be forwarded. Please try again.");
