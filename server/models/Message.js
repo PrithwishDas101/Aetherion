@@ -153,6 +153,8 @@ const messageSchema = new mongoose.Schema(
     deletedAt: { type: Date, default: null },
     deletedFor: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     forwarded: { type: Boolean, default: false },
+    // Original author survives forwarding chains; sender remains the user who forwarded this copy.
+    originalSender: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     starred: { type: Boolean, default: false },
     starredAt: { type: Date, default: null },
     reactions: [{
