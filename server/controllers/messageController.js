@@ -694,6 +694,9 @@ export const forwardMessages = async (req, res) => {
                   ? source.contact?.toObject?.() || source.contact
                   : undefined,
               forwarded: true,
+              // Keep the first/original author when forwarding an already-forwarded message.
+              // This lets the UI distinguish forwarding your own message from someone else's.
+              originalSender: source.originalSender || source.sender,
               read: false,
             });
 
