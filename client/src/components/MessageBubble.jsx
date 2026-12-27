@@ -480,7 +480,14 @@ const MessageBubble = ({
             />
           )}
 
-          {message.forwarded && !message.deletedForEveryone && (
+          {message.forwarded &&
+            !message.deletedForEveryone &&
+            String(
+              message.originalSender?._id ||
+              message.originalSender ||
+              message.sender?._id ||
+              message.sender
+            ) !== String(currentUserId) && (
             <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[10px] font-medium italic opacity-65">
               <FiCornerUpRight className="text-xs" />
               Forwarded
