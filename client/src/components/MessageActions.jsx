@@ -186,8 +186,13 @@ const MessageActions = ({
           ref={menuRef}
           role="menu"
           aria-label="Message actions"
-          style={menuStyle || { position: "fixed", top: 0, left: 0, visibility: "hidden" }}
-          className="scrollbar-aetherion-light fixed z-[2147483647] w-40 max-w-[calc(100vw-24px)] overflow-x-hidden rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
+          style={{
+            ...(menuStyle || { position: "fixed", top: 0, left: 0, visibility: "hidden" }),
+            backgroundColor: "var(--home-surface, #202220)",
+            color: "var(--home-text, #e9e9e3)",
+            borderColor: "var(--home-border, #343733)",
+          }}
+          className="scrollbar-aetherion-light fixed z-[2147483647] w-40 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
         >
           <div className="space-y-1">
             <button
@@ -294,7 +299,7 @@ const MessageActions = ({
             )}
           </div>
         </div>,
-        document.body,
+        triggerRef.current?.closest(".aetherion-home") || document.body,
       )}
     </div>
   );
