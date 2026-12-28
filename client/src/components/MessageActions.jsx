@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FiCopy,
   FiCheckSquare,
@@ -27,33 +28,63 @@ const MessageActions = ({
   open,
   onOpenChange,
 }) => {
-  const [placement, setPlacement] = useState("below");
+  const [menuStyle, setMenuStyle] = useState(null);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setMenuStyle(null);
+      return undefined;
+    }
 
-    const trigger = triggerRef.current;
-    const menu = menuRef.current;
-    if (!trigger || !menu) return;
+    const updateMenuPosition = () => {
+      const trigger = triggerRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
 
-    const scrollArea = trigger.closest(".aetherion-messages-scroll");
-    const bounds = scrollArea?.getBoundingClientRect();
-    const triggerRect = trigger.getBoundingClientRect();
-    const boundaryTop = bounds?.top ?? 8;
-    const boundaryBottom = bounds?.bottom ?? window.innerHeight - 8;
-    const spaceAbove = Math.max(0, triggerRect.top - boundaryTop - 12);
-    const spaceBelow = Math.max(0, boundaryBottom - triggerRect.bottom - 12);
-    const requiredHeight = Math.min(menu.scrollHeight, 520);
+      const triggerRect = trigger.getBoundingClientRect();
+      const margin = 12;
+      const gap = 8;
+      const viewportHeight = window.innerHeight;
+      const viewportWidth = window.innerWidth;
+      const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - margin - gap);
+      const availableAbove = Math.max(0, triggerRect.top - margin - gap);
+      const naturalHeight = menu.scrollHeight;
+      const placeBelow =
+        availableBelow >= Math.min(naturalHeight, 280) ||
+        (availableBelow >= availableAbove && availableBelow >= 180);
+      const availableHeight = placeBelow ? availableBelow : availableAbove;
+      const maxHeight = Math.min(naturalHeight, Math.max(140, availableHeight), viewportHeight - margin * 2);
 
-    setPlacement(
-      spaceBelow >= requiredHeight || spaceBelow >= spaceAbove
-        ? "below"
-        : "above",
-    );
-  }, [open]);
+      const menuWidth = menu.getBoundingClientRect().width || 160;
+      let left = isMyMessage ? triggerRect.right - menuWidth : triggerRect.left;
+      left = Math.max(margin, Math.min(left, viewportWidth - menuWidth - margin));
+
+      const top = placeBelow
+        ? Math.min(viewportHeight - margin - maxHeight, triggerRect.bottom + gap)
+        : Math.max(margin, triggerRect.top - gap - maxHeight);
+
+      setMenuStyle({
+        position: "fixed",
+        top,
+        left,
+        maxHeight,
+        zIndex: 9999,
+        visibility: "visible",
+      });
+    };
+
+    updateMenuPosition();
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
+
+    return () => {
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+    };
+  }, [open, isMyMessage]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -63,7 +94,7 @@ const MessageActions = ({
     };
 
     const handleOutsidePointerDown = (event) => {
-      if (rootRef.current?.contains(event.target)) return;
+      if (rootRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return;
       onOpenChange(false);
     };
 
@@ -144,16 +175,13 @@ const MessageActions = ({
         </button>
       </div>
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div
           ref={menuRef}
           role="menu"
           aria-label="Message actions"
-          className={
-            "scrollbar-aetherion-light absolute z-[120] w-40 max-w-[calc(100vw-24px)] max-h-[min(88dvh,560px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
-            (isMyMessage ? "right-0" : "left-0") + " " +
-            (placement === "above" ? "bottom-full mb-2" : "top-full mt-2")
-          }
+          style={menuStyle || { position: "fixed", top: 0, left: 0, visibility: "hidden" }}
+          className="scrollbar-aetherion-light fixed z-[9999] w-40 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
         >
           <div className="space-y-1">
             <button
@@ -259,7 +287,8 @@ const MessageActions = ({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
