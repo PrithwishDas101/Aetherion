@@ -150,7 +150,7 @@ const MessageActions = ({
           role="menu"
           aria-label="Message actions"
           className={
-            "scrollbar-aetherion-light absolute z-[120] w-40 max-w-[calc(100vw-24px)] max-h-[min(70dvh,420px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
+            "scrollbar-aetherion-light absolute z-[120] w-40 max-w-[calc(100vw-24px)] max-h-[min(88dvh,560px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
             (isMyMessage ? "right-0" : "left-0") + " " +
             (placement === "above" ? "bottom-full mb-2" : "top-full mt-2")
           }
