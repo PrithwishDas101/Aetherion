@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   FiCopy,
   FiCheckSquare,
@@ -28,65 +27,33 @@ const MessageActions = ({
   open,
   onOpenChange,
 }) => {
-  const [menuStyle, setMenuStyle] = useState(null);
+  const [placement, setPlacement] = useState("below");
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuStyle(null);
-      return undefined;
-    }
+    if (!open) return;
 
-    const updateMenuPosition = () => {
-      const trigger = triggerRef.current;
-      const menu = menuRef.current;
-      if (!trigger || !menu) return;
+    const trigger = triggerRef.current;
+    const menu = menuRef.current;
+    if (!trigger || !menu) return;
 
-      const triggerRect = trigger.getBoundingClientRect();
-      const margin = 12;
-      const gap = 8;
-      const viewportHeight = window.innerHeight;
-      const viewportWidth = window.innerWidth;
-      const availableBelow = Math.max(0, viewportHeight - triggerRect.bottom - margin - gap);
-      const availableAbove = Math.max(0, triggerRect.top - margin - gap);
-      const naturalHeight = menu.scrollHeight;
-      const placeBelow =
-        availableBelow >= Math.min(naturalHeight, 280) ||
-        (availableBelow >= availableAbove && availableBelow >= 180);
-      const availableHeight = placeBelow ? availableBelow : availableAbove;
-      const maxHeight = Math.min(naturalHeight, Math.max(140, availableHeight), 420, viewportHeight * 0.72);
+    const scrollArea = trigger.closest(".aetherion-messages-scroll");
+    const bounds = scrollArea?.getBoundingClientRect();
+    const triggerRect = trigger.getBoundingClientRect();
+    const boundaryTop = bounds?.top ?? 8;
+    const boundaryBottom = bounds?.bottom ?? window.innerHeight - 8;
+    const spaceAbove = Math.max(0, triggerRect.top - boundaryTop - 12);
+    const spaceBelow = Math.max(0, boundaryBottom - triggerRect.bottom - 12);
+    const requiredHeight = Math.min(menu.scrollHeight, 520);
 
-      const menuWidth = menu.getBoundingClientRect().width || 160;
-      let left = isMyMessage ? triggerRect.right - menuWidth : triggerRect.left;
-      left = Math.max(margin, Math.min(left, viewportWidth - menuWidth - margin));
-
-      const top = placeBelow
-        ? Math.min(viewportHeight - margin - maxHeight, triggerRect.bottom + gap)
-        : Math.max(margin, triggerRect.top - gap - maxHeight);
-
-      setMenuStyle({
-        position: "fixed",
-        top,
-        left,
-        maxHeight,
-        zIndex: 2147483647,
-        visibility: "visible",
-        backgroundColor: "var(--home-surface)",
-        isolation: "isolate",
-      });
-    };
-
-    updateMenuPosition();
-    window.addEventListener("resize", updateMenuPosition);
-    window.addEventListener("scroll", updateMenuPosition, true);
-
-    return () => {
-      window.removeEventListener("resize", updateMenuPosition);
-      window.removeEventListener("scroll", updateMenuPosition, true);
-    };
-  }, [open, isMyMessage]);
+    setPlacement(
+      spaceBelow >= requiredHeight || spaceBelow >= spaceAbove
+        ? "below"
+        : "above",
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -96,7 +63,7 @@ const MessageActions = ({
     };
 
     const handleOutsidePointerDown = (event) => {
-      if (rootRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return;
+      if (rootRef.current?.contains(event.target)) return;
       onOpenChange(false);
     };
 
@@ -131,9 +98,9 @@ const MessageActions = ({
   };
 
   const menuItemClass =
-    "group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-left text-[10px] font-medium text-[var(--home-text)] transition duration-150 hover:bg-[var(--home-hover)] active:scale-[0.99]";
+    "group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-2 text-left text-[10px] font-medium text-[var(--home-text)] transition duration-150 hover:bg-[var(--home-hover)] active:scale-[0.99]";
   const iconClass =
-    "flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
+    "flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--home-raised)] text-[var(--home-muted)] transition-colors group-hover:text-[var(--home-text)]";
   const toolbarVisibility = open
     ? "pointer-events-auto opacity-100"
     : "pointer-events-none opacity-0 md:group-hover/message:pointer-events-auto md:group-hover/message:opacity-100";
@@ -177,13 +144,16 @@ const MessageActions = ({
         </button>
       </div>
 
-      {open && typeof document !== "undefined" && createPortal(
+      {open && (
         <div
           ref={menuRef}
           role="menu"
           aria-label="Message actions"
-          style={menuStyle || { position: "fixed", top: 0, left: 0, visibility: "hidden" }}
-          className="scrollbar-aetherion-light fixed z-[2147483647] w-40 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-1.5 shadow-[0_18px_48px_rgba(0,0,0,0.48)]"
+          className={
+            "scrollbar-aetherion-light absolute z-[120] w-40 max-w-[calc(100vw-24px)] max-h-[min(88dvh,560px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)] " +
+            (isMyMessage ? "right-0" : "left-0") + " " +
+            (placement === "above" ? "bottom-full mb-2" : "top-full mt-2")
+          }
         >
           <div className="space-y-1">
             <button
@@ -226,9 +196,9 @@ const MessageActions = ({
               type="button"
               role="menuitem"
               onClick={() => deleteMessage("me")}
-              className="group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-left text-[10px] font-semibold text-red-600 transition duration-150 hover:bg-red-500/[0.07] active:scale-[0.99]"
+              className="group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-2 text-left text-[10px] font-semibold text-red-600 transition duration-150 hover:bg-red-500/[0.07] active:scale-[0.99]"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-red-500/10 text-red-600">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-red-500/10 text-red-600">
                 <FiTrash2 />
               </span>
               <span>Delete for me</span>
@@ -289,8 +259,7 @@ const MessageActions = ({
               </button>
             )}
           </div>
-        </div>,
-        document.body,
+        </div>
       )}
     </div>
   );
