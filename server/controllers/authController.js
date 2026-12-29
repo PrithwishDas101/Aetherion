@@ -74,10 +74,19 @@ export const signup = async (req, res) => {
     }
 
     // 6. Validate password
-    if (password.length < 6) {
+    if (typeof password !== "string" || password.length < 6) {
       return res.status(400).json({
         success: false,
         message: "Password must be at least 6 characters long",
+      });
+    }
+
+    // bcrypt only uses the first 72 UTF-8 bytes. Reject longer inputs so
+    // different passwords cannot silently become the same stored hash.
+    if (bcrypt.truncates(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be 72 UTF-8 bytes or fewer.",
       });
     }
 
@@ -165,7 +174,12 @@ export const login = async (req, res) => {
     const { email, password } = req.body;
 
     // 2. Validate required fields
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
