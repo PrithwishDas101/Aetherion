@@ -1,6 +1,13 @@
 name: Message interactions checks
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "client/**"
+      - "server/**"
+      - ".github/workflows/message-interactions.yml"
   pull_request:
     paths:
       - "client/**"
@@ -34,3 +41,4 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci --prefix server
       - run: node server/tests/security/sec17-message-interactions-smoke.mjs
+      - run: node server/tests/security/sec18-upload-concurrency-smoke.mjs
