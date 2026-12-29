@@ -10,7 +10,7 @@ const originalConsoleError = console.error;
 const validFields = {
   firstName: "Taylor",
   lastName: "Example",
-  password: "correct horse",
+  password: "correct horse battery staple",
 };
 
 const runSignup = async ({
@@ -123,6 +123,16 @@ try {
   assert.equal(missing.findOneCalls, 0);
   assert.equal(missing.createCalls, 0);
   console.log("missing email: rejected before account creation");
+
+  const shortPassword = await runSignup({
+    email: "short-password@example.com",
+    password: "short123",
+  });
+  assert.equal(shortPassword.statusCode, 400);
+  assert.equal(shortPassword.findOneCalls, 0);
+  assert.equal(shortPassword.createCalls, 0);
+  assert.match(shortPassword.body.message, /15 characters/);
+  console.log("passwords under 15 characters: rejected before account creation");
 
   const truncatedPassword = await runSignup({
     email: "long-password@example.com",
