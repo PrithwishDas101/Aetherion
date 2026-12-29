@@ -42,3 +42,4 @@ jobs:
       - run: npm ci --prefix server
       - run: node server/tests/security/sec17-message-interactions-smoke.mjs
       - run: node server/tests/security/sec18-upload-concurrency-smoke.mjs
+      - run: node server/tests/security/sec19-json-inflate-smoke.mjs
