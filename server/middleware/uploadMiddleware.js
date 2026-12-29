@@ -150,10 +150,63 @@ const createUpload = ({ fields, fieldSize, allowedExtensions }) =>
     },
   });
 
+const MAX_CONCURRENT_UPLOADS = 3;
+const MAX_CONCURRENT_UPLOADS_PER_CLIENT = 2;
+let activeUploads = 0;
+const activeUploadsByClient = new Map();
+
+const getUploadClientKey = (req) => {
+  const userId = req.user?.userId;
+  if (userId) return `user:${String(userId)}`;
+
+  const clientIp = req.ip || req.socket?.remoteAddress || "unknown";
+  return `ip:${String(clientIp)}`;
+};
+
 export const singleUpload = (upload, fieldName) => {
   const parseSingleFile = upload.single(fieldName);
 
   return (req, res, next) => {
+    const clientKey = getUploadClientKey(req);
+    const clientActiveUploads = activeUploadsByClient.get(clientKey) || 0;
+
+    // Multer uses memoryStorage, so bound the number of buffered uploads
+    // across the process as well as per user/IP. Keep the slot until the
+    // entire request finishes, including validation, Cloudinary upload and DB work.
+    if (
+      activeUploads >= MAX_CONCURRENT_UPLOADS ||
+      clientActiveUploads >= MAX_CONCURRENT_UPLOADS_PER_CLIENT
+    ) {
+      res.set("Retry-After", "5");
+      return res.status(429).json({
+        success: false,
+        message: "Uploads are busy. Please try again in a few seconds.",
+      });
+    }
+
+    activeUploads += 1;
+    activeUploadsByClient.set(clientKey, clientActiveUploads + 1);
+
+    let released = false;
+    const releaseUploadSlot = () => {
+      if (released) return;
+      released = true;
+
+      activeUploads = Math.max(0, activeUploads - 1);
+      const remainingForClient = (activeUploadsByClient.get(clientKey) || 1) - 1;
+
+      if (remainingForClient > 0) {
+        activeUploadsByClient.set(clientKey, remainingForClient);
+      } else {
+        activeUploadsByClient.delete(clientKey);
+      }
+    };
+
+    // Release on every terminal path, including aborted uploads and responses.
+    req.once("aborted", releaseUploadSlot);
+    res.once("finish", releaseUploadSlot);
+    res.once("close", releaseUploadSlot);
+
     parseSingleFile(req, res, (error) => {
       if (error instanceof multer.MulterError) {
         return res.status(400).json({
