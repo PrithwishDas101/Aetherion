@@ -63,7 +63,7 @@ jobs:
         working-directory: server
       - run: node tests/security/sec8b-http-rate-limit-smoke.mjs
         working-directory: server
-      - run: node tests/security/sec8c-socket-rate-limit-smoke.mjs
+      - run: node tests/security/sec21-jwt-algorithm-smoke.mjs
         working-directory: server
       - run: node tests/security/sec9-security-headers-smoke.mjs
         working-directory: server
@@ -122,5 +122,5 @@ jobs:
       - run: node server/tests/security/sec19-json-inflate-smoke.mjs
       - run: node server/tests/security/sec20-login-enumeration-smoke.mjs
       - run: node server/tests/security/sec8b-http-rate-limit-smoke.mjs
-      - run: node server/tests/security/sec8c-socket-rate-limit-smoke.mjs
+      - run: node server/tests/security/sec21-jwt-algorithm-smoke.mjs
       - run: node server/tests/security/sec9-security-headers-smoke.mjs
