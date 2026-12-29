@@ -26,6 +26,11 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci --prefix client
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a = require("/tmp/npm-audit.json"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name, severity: v.severity, direct: v.isDirect, range: v.range, fixAvailable: v.fixAvailable, via: v.via.map(x => typeof x === "string" ? x : {title:x.title, url:x.url, range:x.range})}));'
+
       - run: npx eslint src/components/MessageActions.jsx src/components/MessageBubble.jsx src/components/ReplyMessage.jsx src/components/UserList.jsx src/apiCalls/messageApi.js src/sockets/socketEmitters.js src/sockets/socketListeners.js
         working-directory: client
       - run: npm run build
@@ -41,6 +46,11 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci --prefix server
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a = require("/tmp/npm-audit.json"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name, severity: v.severity, direct: v.isDirect, range: v.range, fixAvailable: v.fixAvailable, via: v.via.map(x => typeof x === "string" ? x : {title:x.title, url:x.url, range:x.range})}));'
+
       - run: node server/tests/security/sec17-message-interactions-smoke.mjs
       - run: node server/tests/security/sec18-upload-concurrency-smoke.mjs
       - run: node server/tests/security/sec5-signup-enumeration-smoke.mjs
