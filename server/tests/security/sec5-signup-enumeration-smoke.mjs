@@ -15,6 +15,7 @@ const validFields = {
 
 const runSignup = async ({
   email,
+  password = validFields.password,
   omitEmail = false,
   existingEmail = false,
   createError = null,
@@ -42,6 +43,7 @@ const runSignup = async ({
   const req = {
     body: {
       ...validFields,
+      password,
       ...(omitEmail ? {} : { email }),
     },
   };
@@ -121,6 +123,16 @@ try {
   assert.equal(missing.findOneCalls, 0);
   assert.equal(missing.createCalls, 0);
   console.log("missing email: rejected before account creation");
+
+  const truncatedPassword = await runSignup({
+    email: "long-password@example.com",
+    password: "a".repeat(73),
+  });
+  assert.equal(truncatedPassword.statusCode, 400);
+  assert.equal(truncatedPassword.findOneCalls, 0);
+  assert.equal(truncatedPassword.createCalls, 0);
+  assert.match(truncatedPassword.body.message, /72 UTF-8 bytes or fewer/);
+  console.log("passwords over bcrypt's 72-byte limit: rejected before hashing or account creation");
 } finally {
   User.findOne = originalFindOne;
   User.create = originalCreate;
