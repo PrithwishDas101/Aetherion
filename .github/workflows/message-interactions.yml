@@ -8,6 +8,7 @@ on:
       - "client/**"
       - "server/**"
       - ".github/workflows/message-interactions.yml"
+      - ".node-version"
   pull_request:
     paths:
       - "client/**"
@@ -45,3 +46,4 @@ jobs:
       - run: node server/tests/security/sec5-signup-enumeration-smoke.mjs
       - run: node server/tests/security/sec19-json-inflate-smoke.mjs
       - run: node server/tests/security/sec20-login-enumeration-smoke.mjs
+      - run: node server/tests/security/sec8b-http-rate-limit-smoke.mjs
