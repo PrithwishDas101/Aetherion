@@ -15,6 +15,16 @@ const createAuthenticatedUserLimiter = ({ windowMs, max }) =>
     legacyHeaders: false,
   });
 
+// Keep password guessing substantially lower than general auth traffic.
+// This is IP-based so one attacker cannot intentionally lock a victim's account.
+export const loginAttemptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: rateLimitMessage,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
 
