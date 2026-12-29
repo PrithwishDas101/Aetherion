@@ -26,8 +26,8 @@ const originals = {
 };
 
 const userId = (number) => String(number).padStart(24, "0");
-const tokenFor = (id) =>
-  jwt.sign({ userId: id, authVersion: 0 }, secret);
+const tokenFor = (id, algorithm = "HS256") =>
+  jwt.sign({ userId: id, authVersion: 0 }, secret, { algorithm });
 
 const app = express();
 app.set("trust proxy", "loopback");
@@ -81,13 +81,16 @@ const request = async (
   {
     method = "POST",
     user = null,
+    token = null,
     body = {},
     headers = {},
   } = {},
 ) => {
   const requestHeaders = { ...headers };
 
-  if (user) {
+  if (token) {
+    requestHeaders.Authorization = `Bearer ${token}`;
+  } else if (user) {
     requestHeaders.Authorization = `Bearer ${tokenFor(user)}`;
   }
 
@@ -136,6 +139,12 @@ const checkThreshold = async ({
 try {
   const authFailure = await request("/api/v1/message/send-message");
   assert.equal(authFailure.status, 401);
+
+  const wrongAlgorithm = await request("/api/v1/message/send-message", {
+    token: tokenFor(userId(100), "HS512"),
+  });
+  assert.equal(wrongAlgorithm.status, 401);
+  console.log("HTTP authentication rejects JWTs signed with an algorithm other than HS256");
   console.log("authentication still runs before message limiters");
 
   const messageUser = userId(101);
