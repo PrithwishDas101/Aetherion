@@ -6,6 +6,9 @@ import User from "../models/User.js";
 import { uploadImage, deleteImage } from "../services/cloudinaryService.js";
 import { logSafeError } from "../utils/safeLogging.js";
 
+// A random hash keeps unknown-account login attempts on the same bcrypt path.
+const DUMMY_PASSWORD_HASH = await bcrypt.hash(randomBytes(32).toString("hex"), 10);
+
 const respondToSignup = (res, authPayload = {}) =>
   res.status(200).json({
     success: true,
@@ -187,17 +190,12 @@ export const login = async (req, res) => {
       email: normalizedEmail,
     }).select("+password +authVersion");
 
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
-    }
+    // Always perform bcrypt verification. Returning immediately for an unknown
+    // email makes account existence measurable through response timing.
+    const passwordHash = user?.password || DUMMY_PASSWORD_HASH;
+    const isPasswordCorrect = await bcrypt.compare(password, passwordHash);
 
-    // 6. Compare password
-    const isPasswordCorrect = await bcrypt.compare(password, user.password);
-
-    if (!isPasswordCorrect) {
+    if (!user || !isPasswordCorrect) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
