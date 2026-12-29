@@ -98,7 +98,8 @@ function Signup() {
         </div>
         <div>
           <label htmlFor="password" className="mb-2 block text-[13px] font-medium text-[var(--auth-text)]">Password</label>
-          <input id="password" name="password" type="password" autoComplete="new-password" required placeholder="Create a password" value={user.password} onChange={(event) => setUser({ ...user, password: event.target.value })} className="h-[50px] w-full rounded-xl border border-[var(--auth-border)] bg-[var(--auth-input)] px-4 text-sm text-[var(--auth-text)] outline-none transition placeholder:text-[var(--auth-muted)]/70 focus:border-[var(--auth-accent)] focus:ring-4 focus:ring-[var(--auth-accent)]/10" />
+          <input id="password" name="password" type="password" autoComplete="new-password" required minLength={15} maxLength={72} placeholder="Use at least 15 characters" aria-describedby="signup-password-hint" value={user.password} onChange={(event) => setUser({ ...user, password: event.target.value })} className="h-[50px] w-full rounded-xl border border-[var(--auth-border)] bg-[var(--auth-input)] px-4 text-sm text-[var(--auth-text)] outline-none transition placeholder:text-[var(--auth-muted)]/70 focus:border-[var(--auth-accent)] focus:ring-4 focus:ring-[var(--auth-accent)]/10" />
+          <p id="signup-password-hint" className="mt-2 text-xs leading-5 text-[var(--auth-muted)]">At least 15 characters. Maximum 72 UTF-8 bytes.</p>
         </div>
         <button type="submit" className="h-[50px] w-full rounded-xl bg-[var(--auth-primary)] px-4 text-sm font-semibold text-[var(--auth-primary-text)] transition duration-150 hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--auth-accent)]/25">Create account</button>
       </form>
