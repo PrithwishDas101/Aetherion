@@ -124,7 +124,7 @@ const ForwardMessagesModal = ({
 
   return createPortal(
     <div
-      className="aetherion-home fixed inset-0 z-[2147483000] flex h-[100dvh] w-screen items-stretch justify-center overflow-hidden sm:items-center sm:p-6"
+      className="aetherion-home fixed inset-0 z-[2147483000] flex h-[100dvh] min-h-[100dvh] w-screen items-stretch justify-center overflow-hidden"
       style={{
         position: "fixed",
         inset: 0,
@@ -148,7 +148,7 @@ const ForwardMessagesModal = ({
       />
 
       <section
-        className="relative flex h-full w-full flex-col overflow-hidden border-[var(--home-border)] bg-[var(--home-canvas)] shadow-2xl sm:h-auto sm:max-h-[min(820px,calc(100dvh-48px))] sm:max-w-[560px] sm:rounded-2xl sm:border"
+        className="relative flex h-full min-h-0 w-full flex-col overflow-hidden border-0 bg-[var(--home-canvas)] shadow-none"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-[var(--home-border)] px-5 py-4 sm:px-6">
@@ -266,7 +266,7 @@ const ForwardMessagesModal = ({
                       onClick={() => toggleRecipient(id)}
                       disabled={disabled}
                       aria-pressed={selected}
-                      className={`group flex min-h-[68px] w-full items-center gap-3 rounded-xl px-3 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`group flex min-h-[68px] w-full items-center gap-3 rounded-xl px-4 text-left transition duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
                         selected
                           ? "bg-[var(--home-hover)]"
                           : "hover:bg-[var(--home-hover)]"
