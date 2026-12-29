@@ -115,28 +115,9 @@ export const signup = async (req, res) => {
       profilePicPublicId,
     });
 
-    const token = jwt.sign(
-      {
-        userId: newUser._id,
-        authVersion: getAuthVersion(newUser),
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "7d",
-      },
-    );
-
-    return respondToSignup(res, {
-      token,
-      user: {
-        id: newUser._id,
-        firstName: newUser.firstName,
-        lastName: newUser.lastName,
-        email: newUser.email,
-        profilePic: newUser.profilePic,
-        avatarDecoration: newUser.avatarDecoration,
-      },
-    });
+    // Keep successful and already-registered address responses identical.
+    // Users sign in explicitly after signup; the client already supports this flow.
+    return respondToSignup(res);
   } catch (error) {
     logSafeError("Signup", error);
 
