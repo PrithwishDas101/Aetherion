@@ -79,7 +79,10 @@ app.get("/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
-app.use(express.json());
+// This API only accepts ordinary JSON request bodies. Disabling compressed
+// request inflation avoids the body-parser compressed-body DoS fixed in 2.4.0
+// while still accepting all current Aetherion client requests.
+app.use(express.json({ inflate: false }));
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/user", userRoutes);
