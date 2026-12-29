@@ -11,6 +11,7 @@ import pollRoutes from "../../routes/pollRoute.js";
 import { pdfFixture } from "./sec12-upload-fixtures.mjs";
 import {
   authLimiter,
+  loginAttemptLimiter,
   profilePictureLimiter,
   removeProfilePictureLimiter,
 } from "../../middleware/rateLimiter.js";
@@ -39,6 +40,9 @@ app.post("/__smoke/auth/signup", authLimiter, (_req, res) => {
   res.sendStatus(204);
 });
 app.post("/__smoke/auth/login", authLimiter, (_req, res) => {
+  res.sendStatus(204);
+});
+app.post("/__smoke/auth/login-specific", loginAttemptLimiter, (_req, res) => {
   res.sendStatus(204);
 });
 app.post("/__smoke/profile-picture", profilePictureLimiter, (_req, res) => {
@@ -260,6 +264,12 @@ try {
     assert.equal((await request(path)).status, 204);
   }
   assert.equal((await request("/__smoke/auth/login")).status, 429);
+
+  for (let count = 0; count < 20; count += 1) {
+    assert.equal((await request("/__smoke/auth/login-specific")).status, 204);
+  }
+  assert.equal((await request("/__smoke/auth/login-specific")).status, 429);
+  console.log("password login: 20 attempts per IP per 15 minutes enforced");
 
   for (let count = 0; count < 5; count += 1) {
     const path = count < 3 ? "/__smoke/profile-picture" : "/__smoke/profile-banner";
