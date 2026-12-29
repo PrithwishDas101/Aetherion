@@ -28,16 +28,12 @@ const MessageActions = ({
   open,
   onOpenChange,
 }) => {
-  const [menuStyle, setMenuStyle] = useState(null);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuStyle(null);
-      return undefined;
-    }
+    if (!open) return undefined;
 
     const updateMenuPosition = () => {
       const trigger = triggerRef.current;
@@ -62,24 +58,44 @@ const MessageActions = ({
       const preferredLeft = isMyMessage
         ? triggerRect.right - menuWidth
         : triggerRect.left;
-      const left = Math.max(margin, Math.min(preferredLeft, viewportWidth - menuWidth - margin));
+      const left = Math.max(
+        margin,
+        Math.min(preferredLeft, viewportWidth - menuWidth - margin),
+      );
       const top = placeBelow
         ? triggerRect.bottom + gap
         : triggerRect.top - gap - maxHeight;
 
-      setMenuStyle({
-        position: "fixed",
-        top: Math.max(margin, Math.min(top, viewportHeight - margin - maxHeight)),
-        left,
-        width: 160,
-        maxHeight,
-        overflowY: naturalHeight > maxHeight ? "auto" : "visible",
-        boxSizing: "border-box",
-        zIndex: 2147483647,
-        backgroundColor: "var(--home-surface)",
-        isolation: "isolate",
-        visibility: "visible",
-      });
+      // The portal is attached to document.body to escape chat scroll clipping.
+      // Copy the active Home theme variables onto it so its original opaque
+      // surface, text, icons, borders and hover states remain theme-aware.
+      const themeRoot = trigger.closest(".aetherion-home") || document.documentElement;
+      const theme = window.getComputedStyle(themeRoot);
+      for (const variable of [
+        "--home-surface",
+        "--home-raised",
+        "--home-hover",
+        "--home-border",
+        "--home-text",
+        "--home-muted",
+      ]) {
+        const value = theme.getPropertyValue(variable).trim();
+        if (value) menu.style.setProperty(variable, value);
+      }
+
+      menu.style.position = "fixed";
+      menu.style.top = `${Math.max(margin, Math.min(top, viewportHeight - margin - maxHeight))}px`;
+      menu.style.left = `${left}px`;
+      menu.style.width = "160px";
+      menu.style.maxHeight = `${maxHeight}px`;
+      menu.style.overflowY = naturalHeight > maxHeight ? "auto" : "visible";
+      menu.style.boxSizing = "border-box";
+      menu.style.zIndex = "2147483647";
+      menu.style.isolation = "isolate";
+      menu.style.backgroundColor = "var(--home-surface, #202220)";
+      menu.style.color = "var(--home-text, #e9e9e3)";
+      menu.style.borderColor = "var(--home-border, #343733)";
+      menu.style.visibility = "visible";
     };
 
     updateMenuPosition();
@@ -186,12 +202,7 @@ const MessageActions = ({
           ref={menuRef}
           role="menu"
           aria-label="Message actions"
-          style={{
-            ...(menuStyle || { position: "fixed", top: 0, left: 0, visibility: "hidden" }),
-            backgroundColor: "var(--home-surface, #202220)",
-            color: "var(--home-text, #e9e9e3)",
-            borderColor: "var(--home-border, #343733)",
-          }}
+          style={{ position: "fixed", top: 0, left: 0, visibility: "hidden" }}
           className="scrollbar-aetherion-light fixed z-[2147483647] w-40 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[var(--home-border)] bg-[var(--home-surface)] p-2 shadow-[0_16px_44px_rgba(20,25,20,0.22)]"
         >
           <div className="space-y-1">
@@ -299,7 +310,7 @@ const MessageActions = ({
             )}
           </div>
         </div>,
-        triggerRef.current?.closest(".aetherion-home") || document.body,
+        document.body,
       )}
     </div>
   );
