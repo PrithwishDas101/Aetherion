@@ -148,6 +148,26 @@ const makeResponse = () => ({
 try {
   process.env.JWT_SECRET = secret;
 
+  const wrongAlgorithmSocket = {
+    handshake: {
+      auth: {
+        token: jwt.sign(
+          { userId: ids.userA, authVersion: 0 },
+          secret,
+          { algorithm: "HS512" },
+        ),
+      },
+    },
+    data: {},
+  };
+  let wrongAlgorithmError;
+  await authenticateSocket(wrongAlgorithmSocket, (error) => {
+    wrongAlgorithmError = error;
+  });
+  assert.ok(wrongAlgorithmError instanceof Error);
+  assert.equal(wrongAlgorithmSocket.data.userId, undefined);
+  console.log("Socket.IO authentication rejects JWTs signed with an algorithm other than HS256");
+
   User.findById = (userId) => ({
     select(selection) {
       assert.ok(selection.includes("+authVersion"));
