@@ -177,6 +177,9 @@ export const singleUpload = (upload, fieldName) => {
       activeUploads >= MAX_CONCURRENT_UPLOADS ||
       clientActiveUploads >= MAX_CONCURRENT_UPLOADS_PER_CLIENT
     ) {
+      // Drain the rejected request without buffering it so the connection can
+      // close cleanly and its remaining body cannot accumulate in memory.
+      req.resume();
       res.set("Retry-After", "5");
       return res.status(429).json({
         success: false,
