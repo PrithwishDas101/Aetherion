@@ -205,10 +205,12 @@ export const singleUpload = (upload, fieldName) => {
       }
     };
 
-    // Release on every terminal path, including aborted uploads and responses.
+    // Release if the client aborts while the request body is being read,
+    // or only after the server finishes its response. Do not release on the
+    // generic response "close" event: clients can disconnect after uploading
+    // the body while Cloudinary/database work still holds the file buffer.
     req.once("aborted", releaseUploadSlot);
     res.once("finish", releaseUploadSlot);
-    res.once("close", releaseUploadSlot);
 
     parseSingleFile(req, res, (error) => {
       if (error instanceof multer.MulterError) {
