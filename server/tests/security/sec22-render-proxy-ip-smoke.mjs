@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 
 import { getTrustProxySetting } from "../../config/trustProxy.js";
 
-assert.equal(getTrustProxySetting({ RENDER: "true" }), 3);
+assert.equal(getTrustProxySetting({ RENDER: "true" }), 2);
 assert.equal(getTrustProxySetting({ TRUST_PROXY: "2" }), 2);
 assert.equal(
   getTrustProxySetting({ TRUST_PROXY: "loopback, linklocal" }),
@@ -28,10 +28,10 @@ try {
     `http://127.0.0.1:${server.address().port}/client-ip`,
     {
       headers: {
-        // Simulate a client-supplied forged prefix followed by the real
-        // client, Cloudflare and Render ingress addresses.
-        "x-forwarded-for":
-          "198.51.100.99, 203.0.113.7, 172.71.195.123, 10.226.90.65",
+        // Simulate a caller-forged prefix followed by the client address
+        // and the Cloudflare hop appended before Render's load balancer.
+        // The socket peer itself represents Render's load balancer.
+        "x-forwarded-for": "198.51.100.99, 203.0.113.7, 172.71.195.123",
       },
     },
   );
