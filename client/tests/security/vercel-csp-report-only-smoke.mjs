@@ -14,6 +14,15 @@ assert.ok(
   !headers.some((header) => header.key === "Content-Security-Policy"),
   "The initial rollout must not enforce CSP before report-only violations are reviewed",
 );
+assert.ok(
+  headers.some(
+    (header) =>
+      header.key === "Strict-Transport-Security" &&
+      /max-age=31536000/.test(header.value) &&
+      /includeSubDomains/.test(header.value),
+  ),
+  "Vercel must send a one-year HSTS policy with subdomains",
+);
 
 const directives = new Map(
   reportOnly.value
