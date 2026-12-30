@@ -47,6 +47,8 @@ jobs:
         working-directory: client
       - run: npm run build
         working-directory: client
+      - run: node tests/security/vercel-csp-report-only-smoke.mjs
+        working-directory: client
       - run: npm ci
         working-directory: server
       - run: npm audit --audit-level=high
@@ -64,6 +66,8 @@ jobs:
       - run: node tests/security/sec8b-http-rate-limit-smoke.mjs
         working-directory: server
       - run: node tests/security/sec21-jwt-algorithm-smoke.mjs
+      - run: node tests/security/sec22-render-proxy-ip-smoke.mjs
+      - run: node tests/security/sec23-http-server-limits-smoke.mjs
         working-directory: server
       - run: node tests/security/sec9-security-headers-smoke.mjs
         working-directory: server
@@ -123,4 +127,6 @@ jobs:
       - run: node server/tests/security/sec20-login-enumeration-smoke.mjs
       - run: node server/tests/security/sec8b-http-rate-limit-smoke.mjs
       - run: node server/tests/security/sec21-jwt-algorithm-smoke.mjs
+      - run: node server/tests/security/sec22-render-proxy-ip-smoke.mjs
+      - run: node server/tests/security/sec23-http-server-limits-smoke.mjs
       - run: node server/tests/security/sec9-security-headers-smoke.mjs
