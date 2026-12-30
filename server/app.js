@@ -11,12 +11,13 @@ import messageRoutes from "./routes/MessageRoute.js";
 import pollRoutes from "./routes/pollRoute.js";
 import contactProfileRoutes from "./routes/contactProfileRoute.js";
 import { logSafeError } from "./utils/safeLogging.js";
+import { getTrustProxySetting } from "./config/trustProxy.js";
 
 const app = express();
 const isProduction = process.env.NODE_ENV === "production";
-const trustProxy = process.env.TRUST_PROXY?.trim();
+const trustProxy = getTrustProxySetting();
 
-if (trustProxy) {
+if (trustProxy !== false) {
   app.set("trust proxy", trustProxy);
 }
 
