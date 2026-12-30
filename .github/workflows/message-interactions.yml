@@ -68,6 +68,7 @@ jobs:
       - run: node tests/security/sec21-jwt-algorithm-smoke.mjs
       - run: node tests/security/sec22-render-proxy-ip-smoke.mjs
       - run: node tests/security/sec23-http-server-limits-smoke.mjs
+      - run: node tests/security/sec25-cloudinary-timeout-smoke.mjs
         working-directory: server
       - run: node tests/security/sec9-security-headers-smoke.mjs
         working-directory: server
@@ -129,4 +130,5 @@ jobs:
       - run: node server/tests/security/sec21-jwt-algorithm-smoke.mjs
       - run: node server/tests/security/sec22-render-proxy-ip-smoke.mjs
       - run: node server/tests/security/sec23-http-server-limits-smoke.mjs
+      - run: node server/tests/security/sec25-cloudinary-timeout-smoke.mjs
       - run: node server/tests/security/sec9-security-headers-smoke.mjs
