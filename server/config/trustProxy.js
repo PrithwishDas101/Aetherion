@@ -25,10 +25,11 @@ export const getTrustProxySetting = (env = process.env) => {
     return parseTrustProxy(configured);
   }
 
-  // Render's public ingress appends the client, Cloudflare and Render proxy
-  // addresses to X-Forwarded-For. Trust exactly that chain, never every hop.
+  // Standard public Render ingress is Cloudflare in front of Render's
+  // load balancer. The app trusts those two proxy hops, never arbitrary
+  // client-supplied X-Forwarded-For entries.
   if (env.RENDER === "true") {
-    return 3;
+    return 2;
   }
 
   return false;
