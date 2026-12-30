@@ -66,8 +66,11 @@ jobs:
       - run: node tests/security/sec8b-http-rate-limit-smoke.mjs
         working-directory: server
       - run: node tests/security/sec21-jwt-algorithm-smoke.mjs
+        working-directory: server
       - run: node tests/security/sec22-render-proxy-ip-smoke.mjs
+        working-directory: server
       - run: node tests/security/sec23-http-server-limits-smoke.mjs
+        working-directory: server
       - run: node tests/security/sec25-cloudinary-timeout-smoke.mjs
         working-directory: server
       - run: node tests/security/sec9-security-headers-smoke.mjs
@@ -103,6 +106,8 @@ jobs:
       - run: npx eslint src/components/MessageActions.jsx src/components/MessageBubble.jsx src/components/ReplyMessage.jsx src/components/UserList.jsx src/apiCalls/messageApi.js src/sockets/socketEmitters.js src/sockets/socketListeners.js
         working-directory: client
       - run: npm run build
+        working-directory: client
+      - run: node tests/security/vercel-csp-report-only-smoke.mjs
         working-directory: client
 
   server-interactions:
