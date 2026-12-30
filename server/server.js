@@ -5,6 +5,7 @@ import { Server } from "socket.io";
 
 import app from "./app.js";
 import connectDB from "./config/db.js";
+import { applyHttpServerLimits } from "./config/httpServerLimits.js";
 import initializeSocket from "./socket/socket.js";
 import { logSafeError } from "./utils/safeLogging.js";
 
@@ -32,7 +33,7 @@ if (missingEnvVars.length > 0) {
 
 const PORT = process.env.PORT || 8000;
 
-const server = http.createServer(app);
+const server = applyHttpServerLimits(http.createServer(app));
 
 const io = initializeSocket(server);
 
